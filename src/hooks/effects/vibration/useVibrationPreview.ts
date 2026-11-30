@@ -54,7 +54,13 @@ export const useVibrationPreview = (lifetime?: EffectLifetime) => {
   const { start: show, stop } = usePulseFeedback(setVisible);
 
   const start = useCallback((duration: number) => {
-    if (appMode !== 'editor' || !Number.isFinite(duration) || duration <= 0) {
+    if (appMode !== 'editor') {
+      return;
+    }
+
+    const hasValidDuration = Number.isFinite(duration) && duration > 0;
+
+    if (!hasValidDuration) {
       return;
     }
 

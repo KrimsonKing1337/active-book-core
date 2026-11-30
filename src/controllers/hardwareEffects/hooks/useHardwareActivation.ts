@@ -5,7 +5,7 @@ import {
   useRef,
 } from 'react';
 
-import type { VibrationEffectOptions } from '../../../../../active-book-types';
+import type { VibrationEffectOptions } from '@active-book/types';
 
 import { useStore } from '@store';
 

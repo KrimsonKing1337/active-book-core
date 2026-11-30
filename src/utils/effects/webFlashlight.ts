@@ -60,7 +60,14 @@ const openCamera = async (current: Preparation) => {
   let keepTrack = false;
 
   try {
-    if (preparation !== current || current.consumers.size === 0 || !candidate) {
+    const isCurrentPreparation = preparation === current;
+    const hasConsumers = current.consumers.size > 0;
+
+    if (!isCurrentPreparation || !hasConsumers) {
+      return null;
+    }
+
+    if (!candidate) {
       return null;
     }
 

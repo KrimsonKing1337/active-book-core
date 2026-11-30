@@ -1,6 +1,6 @@
 import type { HardwarePlayback, VibrationEffectOptions } from '@active-book/types';
 
-import { type Timer } from '@types';
+import type { Timer } from '@types';
 
 import type { store as appStore } from '@store';
 import { mainSelectors } from '@store/main';
@@ -33,6 +33,12 @@ type ActivationOptions = {
 type Activation = {
   visitId: number;
   controller: HardwarePlayback;
+};
+
+type ScheduleOptions = {
+  presentedAt: number;
+  delay: number;
+  isCurrent: () => boolean;
 };
 
 const MAX_TIMER_DELAY = 2 ** 31 - 1;
@@ -87,11 +93,20 @@ export const observeHardwareActivation = ({
 
       const description = readDescription();
 
-      if (active !== activation || bookSessionId !== sessionId || !description || !visit) {
+      const isCurrentSession = bookSessionId === sessionId;
+      const isCurrentActivation = active === activation;
+
+      if (!isCurrentSession || !isCurrentActivation) {
         return false;
       }
 
-      if (description.autoPlay === 'onPageEnter' && visit.id !== visitId) {
+      if (!description || !visit) {
+        return false;
+      }
+
+      const restartsOnPageEnter = description.autoPlay === 'onPageEnter';
+
+      if (restartsOnPageEnter && visit.id !== visitId) {
         return false;
       }
 
@@ -100,7 +115,9 @@ export const observeHardwareActivation = ({
 
     const controller: HardwarePlayback = {
       play: () => {
-        if (!isCurrent()) {
+        const canPlay = isCurrent();
+
+        if (!canPlay) {
           return;
         }
 
@@ -108,9 +125,13 @@ export const observeHardwareActivation = ({
 
         const duration = readDescription()?.duration;
 
-        if (duration && duration > 0) {
-          return output.play({ duration, isCurrent });
+        const hasDuration = duration !== undefined && duration > 0;
+
+        if (!hasDuration) {
+          return;
         }
+
+        return output.play({ duration, isCurrent });
       },
       pause: () => {},
       stop: () => {
@@ -133,17 +154,11 @@ export const observeHardwareActivation = ({
     return { isCurrent };
   };
 
-  const schedule = (options: {
-    presentedAt: number;
-    delay: number;
-    isCurrent: () => boolean
-  }) => {
-    const {
-      presentedAt,
-      delay,
-      isCurrent,
-    } = options;
-
+  const schedule = ({
+    presentedAt,
+    delay,
+    isCurrent,
+  }: ScheduleOptions) => {
     const signal = output.stopSignal();
 
     if (document.hidden) {
@@ -182,13 +197,23 @@ export const observeHardwareActivation = ({
 
       cancel();
 
-      if (isCurrent() && !signal.aborted && !document.hidden) {
-        void output.play({
-          duration: readDescription()?.duration,
-          isCurrent,
-          allowPhysical: attempt.allowPhysical,
-        });
+      const isCurrentActivation = isCurrent();
+
+      if (!isCurrentActivation || signal.aborted) {
+        return;
       }
+
+      if (document.hidden) {
+        return;
+      }
+
+      const duration = readDescription()?.duration;
+
+      void output.play({
+        duration,
+        isCurrent,
+        allowPhysical: attempt.allowPhysical,
+      });
     };
 
     scheduled = attempt;
@@ -206,7 +231,11 @@ export const observeHardwareActivation = ({
 
     const description = readDescription();
 
-    if (bookSessionId !== sessionId || !visit || !description) {
+    const isCurrentSession = bookSessionId === sessionId;
+    const hasVisit = !!visit;
+    const hasDescription = !!description;
+
+    if (!isCurrentSession || !hasVisit || !hasDescription) {
       reset();
 
       targetVisitId = undefined;
@@ -214,8 +243,12 @@ export const observeHardwareActivation = ({
       return;
     }
 
-    if (scheduled && !output.enabled()) {
-      scheduled.allowPhysical = false;
+    if (scheduled) {
+      const isEnabled = output.enabled();
+
+      if (!isEnabled) {
+        scheduled.allowPhysical = false;
+      }
     }
 
     const page = mainSelectors.page(state);
@@ -255,15 +288,20 @@ export const observeHardwareActivation = ({
 
     const { isCurrent } = activate(visit.id);
 
-    if (reader && autoPlay !== 'never' && description.duration > 0) {
-      const delay = description.delay ?? 0;
+    const canAutoplay = reader && autoPlay !== 'never';
+    const hasDuration = description.duration > 0;
 
-      schedule({
-        presentedAt,
-        delay,
-        isCurrent,
-      });
+    if (!canAutoplay || !hasDuration) {
+      return;
     }
+
+    const delay = description.delay ?? 0;
+
+    schedule({
+      presentedAt,
+      delay,
+      isCurrent,
+    });
   };
 
   const unsubscribe = store.subscribe(reconcile);

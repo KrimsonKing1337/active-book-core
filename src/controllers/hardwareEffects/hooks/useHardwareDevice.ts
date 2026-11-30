@@ -63,10 +63,16 @@ export const useHardwareDevice = (driver: DeviceDriver) => {
     }: DevicePlay) => {
       const canStart = () => {
         const state = store.getState();
-        const enabled = driver.enabled(state);
-        const available = driver.available?.(state) ?? true;
+        const isEnabled = driver.enabled(state);
+        const isAvailable = driver.available?.(state) ?? true;
+        const canUseDevice = isEnabled && isAvailable;
+        const canStartPhysical = allowPhysical && canUseDevice;
 
-        return allowPhysical && enabled && available && !document.hidden && isCurrent();
+        if (!canStartPhysical || document.hidden) {
+          return false;
+        }
+
+        return isCurrent();
       };
 
       if (!canStart()) {

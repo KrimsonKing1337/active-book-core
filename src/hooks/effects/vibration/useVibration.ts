@@ -21,7 +21,19 @@ export const useVibration = (options?: VibrationEffectOptions) => {
   const play = useCallback((input: DevicePlay) => {
     const { duration = 0, isCurrent } = input;
 
-    if (document.hidden || !isCurrent() || !Number.isFinite(duration) || duration <= 0) {
+    if (document.hidden) {
+      return;
+    }
+
+    const canPlay = isCurrent();
+
+    if (!canPlay) {
+      return;
+    }
+
+    const hasValidDuration = Number.isFinite(duration) && duration > 0;
+
+    if (!hasValidDuration) {
       return;
     }
 

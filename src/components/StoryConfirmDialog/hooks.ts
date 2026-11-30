@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import type { Timer } from '@types';
+
 type CountdownOptions = {
   instanceId: string | undefined;
   delayMs: number;
@@ -23,7 +25,7 @@ export const useConfirmationCountdown = ({ instanceId, delayMs }: CountdownOptio
 
     const deadline = Date.now() + delayMs;
 
-    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let timeout: Timer;
     let isActive = true;
 
     const update = () => {

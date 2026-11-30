@@ -3,7 +3,7 @@ import type { HardwareEffect } from '@active-book/types';
 import { Flashlight, Vibration } from '@components/ProxyHooks';
 
 export type BookHardwareEffectsProps = {
-  effects?: readonly HardwareEffect[]
+  effects?: readonly HardwareEffect[];
 };
 
 export const BookHardwareEffects = ({ effects = [] }: BookHardwareEffectsProps) => {

@@ -1,5 +1,7 @@
 import type { Howl } from 'howler';
 
+import type { Timer } from '@types';
+
 type Playback = {
   howl: Howl;
   soundIds: ReadonlySet<number>;
@@ -31,7 +33,7 @@ export const waitForPlaybackEnd = ({ howl, soundIds }: Playback) => {
     resolve = complete;
   });
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: Timer;
   let finished = false;
 
   const finish = () => {

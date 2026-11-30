@@ -105,19 +105,27 @@ export const useFlashlight = (options: UseFlashlightOptions = {}) => {
   const play = useCallback(async (input: DevicePlay) => {
     const { duration, isCurrent } = input;
 
-    if (document.hidden || !isCurrent()) {
+    if (document.hidden) {
+      return;
+    }
+
+    const canPlay = isCurrent();
+
+    if (!canPlay) {
       return;
     }
 
     const playDevice = async () => {
       const pulse = await device.play(input);
 
-      if (pulse && duration && duration > 0) {
+      const hasDuration = duration !== undefined && duration > 0;
+
+      if (pulse && hasDuration) {
         await waitForPulseEnd(pulse);
       }
     };
 
-    let preview: boolean | Promise<void> = false;
+    let preview: Promise<void> | undefined;
 
     if (previewEnabled.current) {
       preview = startPreview({
@@ -126,9 +134,9 @@ export const useFlashlight = (options: UseFlashlightOptions = {}) => {
       });
     }
 
-    const playDevicePromise = playDevice();
+    const devicePlayback = playDevice();
 
-    await Promise.all([playDevicePromise, preview]);
+    await Promise.all([devicePlayback, preview]);
   }, [device, startPreview]);
 
   const stop = useCallback(() => {
@@ -162,11 +170,9 @@ export const useFlashlight = (options: UseFlashlightOptions = {}) => {
 
   const cancelAutoplay = useHardwareActivation(description, output);
 
-  type IsCurrent = () => boolean;
-
   const flashlightOn = useCallback((
     duration?: number,
-    isCurrent: IsCurrent = () => true,
+    isCurrent: () => boolean = () => true,
   ) => {
     cancelAutoplay();
 

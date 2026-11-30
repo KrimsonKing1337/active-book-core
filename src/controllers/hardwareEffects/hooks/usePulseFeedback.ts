@@ -4,16 +4,18 @@ import {
   useRef,
 } from 'react';
 
+import type { Timer } from '@types';
+
 type FeedbackOptions = {
   duration?: number;
   signal?: AbortSignal;
 };
 
 export type UsePulseFeedbackSetVisible = (visible: boolean) => void;
-type Current = (() => void) | null;
+type FinishFeedback = () => void;
 
 export const usePulseFeedback = (setVisible: UsePulseFeedbackSetVisible) => {
-  const current = useRef<Current>(null);
+  const current = useRef<FinishFeedback | null>(null);
   const target = useRef(setVisible);
 
   useLayoutEffect(() => {
@@ -32,7 +34,7 @@ export const usePulseFeedback = (setVisible: UsePulseFeedbackSetVisible) => {
     }
 
     return new Promise<void>((resolve) => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
+      let timer: Timer;
 
       const finish = () => {
         clearTimeout(timer);
