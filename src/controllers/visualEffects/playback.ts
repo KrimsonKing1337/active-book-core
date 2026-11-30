@@ -35,9 +35,12 @@ const modeFor = (effect: VisualEffectInstance, editor: boolean): EffectAutoPlay 
   return 'never';
 };
 
-export const createVisualPlaybackLifecycle = (readPlayback: (id: string) => VisualPlayback | null) => {
+type ReadPlayback = (id: string) => VisualPlayback | null;
+
+export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
   const active = new Map<string, Activation>();
   const commands = new Set<string>();
+
   let preparingVisit: number | undefined;
   let presentation: Presentation | undefined;
 
@@ -91,6 +94,7 @@ export const createVisualPlaybackLifecycle = (readPlayback: (id: string) => Visu
   const prepare = (visitId: number) => {
     if (preparingVisit !== visitId) {
       preparingVisit = visitId;
+
       commands.clear();
     }
   };
@@ -101,31 +105,37 @@ export const createVisualPlaybackLifecycle = (readPlayback: (id: string) => Visu
     }
 
     prepare(next.visitId);
+
     presentation = next;
 
-    const ids = new Set(next.effects.map(({ id }) => id));
+    const ids = next.effects.map(({ id }) => id);
+    const idsSet = new Set(ids);
 
-    for (const id of active.keys()) {
-      if (!ids.has(id)) {
-        active.delete(id);
+    for (const idCur of active.keys()) {
+      if (!idsSet.has(idCur)) {
+        active.delete(idCur);
       }
     }
 
     for (const effectCur of next.effects) {
       const { id } = effectCur;
+
       const mode = modeFor(effectCur, next.editor);
       const previous = active.get(id);
       const isNewVisit = previous?.visitId !== next.visitId;
 
       if (isNewVisit) {
+        const previousStatusIsOk = !previous || previous.pending;
+
         const reset = mode === 'onPageEnter';
-        const startOnEntry = mode === 'onRangeEnter' && (!previous || previous.pending);
+        const startOnEntry = mode === 'onRangeEnter' && previousStatusIsOk;
+        const editorPreview = next.editor && mode === 'onRangeEnter';
 
         active.set(id, {
           visitId: next.visitId,
           pending: reset || startOnEntry,
           reset,
-          editorPreview: next.editor && mode === 'onRangeEnter',
+          editorPreview,
           startedWith: previous?.startedWith,
         });
       }
@@ -142,6 +152,7 @@ export const createVisualPlaybackLifecycle = (readPlayback: (id: string) => Visu
 
   const cancel = (id: string) => {
     commands.add(id);
+
     const activation = active.get(id);
 
     if (activation) {
@@ -152,8 +163,14 @@ export const createVisualPlaybackLifecycle = (readPlayback: (id: string) => Visu
   const clear = () => {
     presentation = undefined;
     preparingVisit = undefined;
+
     commands.clear();
     active.clear();
+  };
+
+  const forget = (id: string) => {
+    commands.delete(id);
+    active.delete(id);
   };
 
   return {
@@ -162,9 +179,6 @@ export const createVisualPlaybackLifecycle = (readPlayback: (id: string) => Visu
     start,
     cancel,
     clear,
-    forget: (id: string) => {
-      commands.delete(id);
-      active.delete(id);
-    },
+    forget,
   };
 };

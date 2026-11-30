@@ -36,14 +36,16 @@ export const FrameRenderer = ({
     style,
   } = options;
 
-  const elementRef = useRef<HTMLDivElement>(null);
-  const editor = useAppMode() === 'editor';
+  const isEditor = useAppMode() === 'editor';
+
   const shadowPreset = shadow?.animation?.preset ?? 'none';
   const textPreset = text?.animation?.preset ?? 'scroll';
   const animatedShadow = kind === 'shadow' && !!shadow && shadowPreset !== 'none';
   const animatedText = kind === 'text' && !!text && textPreset !== 'none';
   const controlled = !!ref && (animatedShadow || animatedText);
-  const readerControlled = controlled && !editor;
+  const readerControlled = controlled && !isEditor;
+
+  const elementRef = useRef<HTMLDivElement>(null);
 
   let playbackRef = null;
   let initialPlayback: 'stopped' | undefined;

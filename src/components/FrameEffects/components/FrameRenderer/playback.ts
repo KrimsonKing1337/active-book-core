@@ -1,6 +1,8 @@
-import { useImperativeHandle } from 'react';
-
-import type { Ref, RefObject } from 'react';
+import {
+  type Ref,
+  type RefObject,
+  useImperativeHandle,
+} from 'react';
 
 import type { VisualPlayback } from '@active-book/types';
 
@@ -30,9 +32,15 @@ export const useFramePlayback = (
         return;
       }
 
-      const animations = animatedNodes(element).flatMap((node) => node.getAnimations());
+      const animations = animatedNodes(element).flatMap((node) => {
+        return node.getAnimations();
+      });
 
-      if (animations.length && animations.every((animation) => animation.playState === 'finished')) {
+      const everyAnimationIsFinished = animations.every((animation) => {
+        return animation.playState === 'finished';
+      });
+
+      if (animations.length && everyAnimationIsFinished) {
         reset(element);
       }
 

@@ -11,14 +11,23 @@ export const useFrameColors = (shadowRef: RefObject<HTMLDivElement | null>, colo
     }
 
     const updateColor = (event: AnimationEvent) => {
-      for (const animation of element.getAnimations()) {
-        if (!(animation instanceof CSSAnimation) || animation.animationName !== event.animationName) {
+      for (const animationCur of element.getAnimations()) {
+        const animationIsCss = animationCur instanceof CSSAnimation;
+
+        if (!animationIsCss) {
           continue;
         }
 
-        const iteration = animation.effect?.getComputedTiming().currentIteration ?? 0;
+        const nameIsTheSame = animationCur.animationName === event.animationName;
 
-        element.style.setProperty('--frame-shadow-color', colors[iteration % colors.length]);
+        if (!nameIsTheSame) {
+          continue;
+        }
+
+        const iteration = animationCur.effect?.getComputedTiming().currentIteration ?? 0;
+        const colorIndex = iteration % colors.length;
+
+        element.style.setProperty('--frame-shadow-color', colors[colorIndex]);
       }
     };
 

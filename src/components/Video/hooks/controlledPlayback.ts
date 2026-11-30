@@ -1,6 +1,8 @@
-import type { Ref, RefObject } from 'react';
-
-import { useLayoutEffect } from 'react';
+import {
+  type Ref,
+  type RefObject,
+  useLayoutEffect,
+} from 'react';
 
 import type { VisualPlayback } from '@active-book/types';
 
@@ -11,6 +13,8 @@ type ControlledVideo = {
   source: string;
   controller?: Ref<VisualPlayback>;
 };
+
+type Intent = 'playing' | 'paused' | 'stopped';
 
 /** A visual background owns playback, including requests made while media is loading. */
 export const useControlledVideoPlayback = (
@@ -31,7 +35,7 @@ export const useControlledVideoPlayback = (
     const playback = createVideoPlayback(element);
     playback.resetOnDispose = true;
 
-    let intent: 'playing' | 'paused' | 'stopped' = 'stopped';
+    let intent: Intent;
 
     const applyHalt = () => {
       if (!element.paused) {
@@ -44,7 +48,10 @@ export const useControlledVideoPlayback = (
     };
 
     const isCurrent = () => {
-      return connected && element.getAttribute('src') === source && element.isConnected;
+      const sourceIsTheSame = element.getAttribute('src') === source;
+      const isConnected = connected && element.isConnected;
+
+      return isConnected && sourceIsTheSame;
     };
 
     const reject = (error: unknown, version: number) => {
@@ -72,7 +79,9 @@ export const useControlledVideoPlayback = (
 
       intent = 'playing';
 
-      if (playback.pending || (!element.paused && !element.ended)) {
+      const isPlaying = !element.paused && !element.ended;
+
+      if (playback.pending || isPlaying) {
         return;
       }
 
@@ -90,7 +99,9 @@ export const useControlledVideoPlayback = (
           if (playback.version === version) {
             playback.pending = false;
           }
-        }, (error: unknown) => reject(error, version));
+        }, (error: unknown) => {
+          reject(error, version);
+        });
       } catch (error) {
         reject(error, version);
       }
@@ -102,6 +113,7 @@ export const useControlledVideoPlayback = (
       }
 
       intent = nextIntent;
+
       playback.version += 1;
       playback.pending = false;
 
@@ -117,10 +129,12 @@ export const useControlledVideoPlayback = (
       pause: () => halt('paused'),
       stop: () => halt('stopped'),
     };
+
     let detach: (() => void) | undefined;
 
     if (typeof controller === 'function') {
       const cleanup = controller(commands);
+
       detach = () => {
         if (cleanup) {
           cleanup();
@@ -130,6 +144,7 @@ export const useControlledVideoPlayback = (
       };
     } else {
       controller.current = commands;
+
       detach = () => {
         controller.current = null;
       };
@@ -137,7 +152,9 @@ export const useControlledVideoPlayback = (
 
     return () => {
       connected = false;
+
       element.removeEventListener('play', handleLatePlay);
+
       detach();
 
       queueMicrotask(() => {

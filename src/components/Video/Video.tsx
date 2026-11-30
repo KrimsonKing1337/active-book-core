@@ -60,8 +60,10 @@ export const Video = ({
   const ref = elementRef ?? ownRef;
 
   const required = slideActive && !playbackOwner && preload === 'auto';
+  const source = required ? src : undefined;
 
-  useMediaReadiness(ref, required ? src : undefined);
+  useMediaReadiness(ref, source);
+
   const externallyControlled = playbackRef != null;
 
   useLayoutEffect(() => {
@@ -109,7 +111,10 @@ export const Video = ({
     externallyControlled,
   });
 
-  useControlledVideoPlayback(ref, { source: src, controller: playbackRef });
+  useControlledVideoPlayback(ref, {
+    source: src,
+    controller: playbackRef,
+  });
 
   const shouldAutoPlay = autoPlay && !isManaged && !externallyControlled;
 

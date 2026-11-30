@@ -23,6 +23,7 @@ export type { SettlePageResource } from './registerPageResource';
 export const usePageResource = (prepare: PreparePageResource | null) => {
   const store = useContext(storeContext)?.store;
   const enabled = useContext(PageResourceEnabledContext);
+
   const visitId = usePageVisit()?.id;
 
   useLayoutEffect(() => {

@@ -19,6 +19,7 @@ import {
   FEEDBACK_DEFINITION,
   FRAME_DEFINITION,
 } from '@controllers/visualEffects/constants';
+
 import { callVisualPlayback } from '@controllers/visualEffects/utils/controllers';
 
 import { PageResourceEnabledContext } from '@hooks/pagePresentation/usePageResource';
@@ -42,12 +43,15 @@ export const RegisteredVisualEffect = memo(({
   const { id, params } = effect;
   const { Renderer, defaultParams } = definition;
   const { elements } = useStoryRegions();
+
   const application = useBookApplicationSurface();
   const applicationElement = application?.element ?? null;
+
   const playbackRef = useRef<VisualPlayback | null>(null);
   const lastPlayback = useRef<VisualPlayback | null>(null);
   const connected = useRef(false);
   const warned = useRef(false);
+
   const isBuiltin = [
     BACKGROUND_DEFINITION,
     FRAME_DEFINITION,
@@ -57,6 +61,7 @@ export const RegisteredVisualEffect = memo(({
   const warnMissingPlayback = useCallback(() => {
     if (!warned.current) {
       warned.current = true;
+
       console.warn(`Visual effect "${id}" must expose play, pause and stop through its ref`);
     }
   }, [id]);
@@ -68,9 +73,14 @@ export const RegisteredVisualEffect = memo(({
       return;
     }
 
-    const complete = typeof playback.play === 'function'
-      && typeof playback.pause === 'function'
-      && typeof playback.stop === 'function';
+    const isFunction = (entity: unknown) => {
+      return typeof entity === 'function';
+    };
+
+    const complete =
+      isFunction(playback.play)
+      && isFunction(playback.pause)
+      && isFunction(playback.stop);
 
     if (!complete) {
       warnMissingPlayback();
@@ -80,12 +90,14 @@ export const RegisteredVisualEffect = memo(({
 
     playbackRef.current = playback;
     lastPlayback.current = playback;
+
     visualEffects.tryAutoplay(id);
   }, [
     id,
     visualEffects,
     warnMissingPlayback,
   ]);
+
   const regions = useMemo<VisualRegionElements>(() => ({
     application: applicationElement,
     story: elements.story ?? null,
@@ -97,13 +109,17 @@ export const RegisteredVisualEffect = memo(({
     narrativeViewport: elements.narrativeViewport ?? null,
     narrativeContent: elements.narrativeContent ?? null,
   }), [elements, applicationElement]);
-  const resolvedParams = useMemo(() => ({
-    ...defaultParams,
-    ...params,
-  }), [defaultParams, params]);
+
+  const resolvedParams = useMemo(() => {
+    return {
+      ...defaultParams,
+      ...params,
+    };
+  }, [defaultParams, params]);
 
   useLayoutEffect(() => {
     connected.current = true;
+
     const detach = visualEffects.attachController({
       id,
       readPlayback: () => playbackRef.current,
@@ -128,6 +144,7 @@ export const RegisteredVisualEffect = memo(({
 
         const playback = lastPlayback.current;
         lastPlayback.current = null;
+
         callVisualPlayback({
           id,
           playback,

@@ -20,8 +20,6 @@ import type { VisualSurfaceItem } from '@components/VisualSurfaces';
 import { RegisteredVisualEffect } from '@components/RegisteredVisualEffect';
 import { useAppMode } from '@components/App/AppModeContext';
 
-
-
 export type VisualEffectSurfacesOptions = {
   visualEffects?: VisualEffects;
   page: number;
@@ -33,6 +31,12 @@ const emptySnapshot: readonly VisualEffectRegistration[] = [];
 const readEmptySnapshot = () => emptySnapshot;
 const readNoPages = () => 0;
 const subscribeEmpty = () => () => {};
+
+type LastPresented = {
+  visualEffects: VisualEffects;
+  sessionId: string;
+  page: number;
+};
 
 export const useVisualEffectSurfaces = ({
   visualEffects,
@@ -60,18 +64,18 @@ export const useVisualEffectSurfaces = ({
   }, [visualEffects]);
 
   const editor = useAppMode() === 'editor';
+
   const sessionId = useContext(BookPresentationContext);
+
   const visit = usePageVisit();
   const canStart = useCanStartPageEffects();
-  const lastPresented = useRef<{
-    visualEffects: VisualEffects;
-    sessionId: string;
-    page: number;
-  } | null>(null);
+
+  const lastPresented = useRef<LastPresented | null>(null);
 
   const visitId = visit?.id ?? page;
   const presented = !sessionId || (visit !== null && visit.presentedAt !== null);
   const retained = lastPresented.current;
+
   let retainedPage = 0;
 
   if (!editor && !presented && retained?.visualEffects === visualEffects && retained?.sessionId === sessionId) {
@@ -83,7 +87,9 @@ export const useVisualEffectSurfaces = ({
       return [];
     }
 
-    return registrations.filter((registrationCur) => isVisualEffectActive(registrationCur.lifetime, page));
+    return registrations.filter((registrationCur) => {
+      return isVisualEffectActive(registrationCur.lifetime, page);
+    });
   }, [
     registrations,
     page,
@@ -96,6 +102,7 @@ export const useVisualEffectSurfaces = ({
     }
 
     const targetIds = new Set(destination.map(({ effect }) => effect.id));
+
     const previous = registrations.filter(({ effect, lifetime }) => {
       return !targetIds.has(effect.id) && isVisualEffectActive(lifetime, retainedPage);
     });
@@ -114,7 +121,11 @@ export const useVisualEffectSurfaces = ({
     }
 
     visualEffects.prepareVisit(visitId);
-    visualEffects.runs.retainActive(new Set(active.map(({ effect }) => effect.id)));
+
+    const newRetainActive = active.map(({ effect }) => effect.id);
+    const newRetainActiveSet = new Set(newRetainActive);
+
+    visualEffects.runs.retainActive(newRetainActiveSet);
 
     if (!presented || !canStart()) {
       return;
@@ -128,11 +139,14 @@ export const useVisualEffectSurfaces = ({
       };
     }
 
+    const effects = destination
+      .map(({ effect }) => effect);
+
     visualEffects.present({
       visitId,
       canStart,
       editor,
-      effects: destination.map(({ effect }) => effect),
+      effects,
     });
   }, [
     active,
@@ -151,7 +165,8 @@ export const useVisualEffectSurfaces = ({
       return [];
     }
 
-    const destinationIds = new Set(destination.map(({ effect }) => effect.id));
+    const destinationIds = destination.map(({ effect }) => effect.id);
+    const destinationIdsSet = new Set(destinationIds);
 
     return active.map(({ effect }) => {
       const {
@@ -174,13 +189,15 @@ export const useVisualEffectSurfaces = ({
         };
       }
 
+      const preparesVisit = destinationIdsSet.has(id);
+
       const content = (
         <RegisteredVisualEffect
           key={generation}
           effect={effect}
           definition={definition}
           visualEffects={visualEffects}
-          preparesVisit={destinationIds.has(id)}
+          preparesVisit={preparesVisit}
         />
       );
 

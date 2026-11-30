@@ -6,7 +6,7 @@ export type AttachVisualController = {
   expectsPlayback?: boolean;
 };
 
-type VisualControllersOptions = {
+export type VisualControllersOptions = {
   remove: (id: string) => void;
   beforeCommand?: (id: string) => void;
 };
@@ -35,12 +35,14 @@ export const callVisualPlayback = ({
   }
 };
 
+type Controller = {
+  controller: VisualEffectController;
+  readPlayback: () => VisualPlayback | null
+};
+
 /** Per-activation handles. No renderer resources or callbacks enter the serialized snapshot. */
 export const createVisualControllers = ({ remove, beforeCommand }: VisualControllersOptions) => {
-  const controllers = new Map<string, {
-    controller: VisualEffectController;
-    readPlayback: () => VisualPlayback | null
-  }>();
+  const controllers = new Map<string, Controller>();
 
   const invalidate = (id: string) => {
     controllers.delete(id);
@@ -55,7 +57,9 @@ export const createVisualControllers = ({ remove, beforeCommand }: VisualControl
       throw new Error(`Visual effect already has an active renderer: ${id}`);
     }
 
-    const isCurrent = () => controllers.get(id)?.controller === controller;
+    const isCurrent = () => {
+      return controllers.get(id)?.controller === controller;
+    };
 
     const controller: VisualEffectController = {
       destroy: () => {
@@ -67,12 +71,15 @@ export const createVisualControllers = ({ remove, beforeCommand }: VisualControl
 
       get playback() {
         const playback = readPlayback();
+        const willNotPlayback = !playback && !expectsPlayback;
 
-        if (!isCurrent() || (!playback && !expectsPlayback)) {
+        if (!isCurrent() || willNotPlayback) {
           return undefined;
         }
 
-        const ownsPlayback = () => isCurrent() && readPlayback() === playback;
+        const ownsPlayback = () => {
+          return isCurrent() && readPlayback() === playback;
+        };
 
         const call = (command: keyof VisualPlayback) => {
           if (!ownsPlayback()) {
@@ -82,22 +89,20 @@ export const createVisualControllers = ({ remove, beforeCommand }: VisualControl
           beforeCommand?.(id);
 
           if (playback) {
-            return callVisualPlayback({
+            const options = {
               id,
               playback,
               isCurrent: ownsPlayback,
-            }, command);
+            };
+
+            return callVisualPlayback(options, command);
           }
         };
 
         return {
           play: () => call('play'),
-          pause: () => {
-            void call('pause');
-          },
-          stop: () => {
-            void call('stop');
-          },
+          pause: () => call('pause'),
+          stop: () => call('stop'),
         };
       },
     };
@@ -111,8 +116,14 @@ export const createVisualControllers = ({ remove, beforeCommand }: VisualControl
     };
   };
 
-  const get = (id: string) => controllers.get(id)?.controller;
-  const readPlayback = (id: string) => controllers.get(id)?.readPlayback() ?? null;
+  const get = (id: string) => {
+    return controllers.get(id)?.controller;
+  };
+
+  const readPlayback = (id: string) => {
+    return controllers.get(id)?.readPlayback() ?? null;
+  };
+
   const clear = () => controllers.clear();
 
   return {
