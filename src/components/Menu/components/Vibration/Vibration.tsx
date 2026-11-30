@@ -1,26 +1,40 @@
+import { useEffect, useState } from 'react';
 
-import { useDispatch, useSelector } from '@store';
+import { useDispatch } from '@store';
 import { configActions } from '@store/config';
-import { mainSelectors } from '@store/main';
 
 import { Spoiler } from '@components/Spoiler';
 import { Toggle } from '@components/Toggle';
 
-import { on as vibrationOn } from '@utils/effects/vibration';
+import {
+  createVibrationClient,
+  startVibration,
+  stopAllVibration,
+} from '@utils/effects/vibration';
 
 import * as styles from './Vibration.module.scss';
 
 export const Vibration = () => {
   const dispatch = useDispatch();
 
-  const isVibrationAvailable = useSelector(mainSelectors.isVibrationAvailable);
+  const [hardware] = useState(createVibrationClient);
+
+  useEffect(() => hardware.stop, [hardware]);
 
   const toggleClickHandler = (value: boolean) => {
     dispatch(configActions.setVibration(value));
 
-    if (value && isVibrationAvailable) {
-      vibrationOn(300);
+    if (!value) {
+      void stopAllVibration();
+
+      return;
     }
+
+    const pulse = hardware.prepare();
+    void startVibration(pulse, {
+      duration: 300,
+      canStart: () => !document.hidden,
+    });
   };
 
   return (

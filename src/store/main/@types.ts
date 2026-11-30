@@ -1,6 +1,6 @@
 import type { TableOfContents } from '@types';
 
-export type FlashlightState = false | 'js' | 'cordova';
+export type FlashlightState = false | 'web' | 'native';
 
 export type PageVisit = {
   id: number;

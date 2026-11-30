@@ -30,6 +30,7 @@ import { useAppMode } from '@components/App/AppModeContext';
 import { removeCssHover } from '@utils/touch/removeCssHover';
 import { addKeyboardControl } from '@utils/control/keyboardControl';
 import { hideAddressBarInMobileDevices } from '@utils/mobile/hideAddressBarInMobileDevices';
+import { canUseVibration } from '@utils/effects/vibration';
 
 import type { AppWrapperProps } from '../../@types';
 
@@ -136,10 +137,10 @@ export const AppContent = ({
   }, []);
 
   useEffect(() => {
-    const canVibrate = !!navigator.vibrate;
+    const canVibrate = canUseVibration();
 
     dispatch(mainActions.setIsVibrationAvailable(canVibrate));
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     if (appMode !== 'reader' || canPlayAudio) {
