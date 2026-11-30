@@ -89,7 +89,9 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
   const { updateShadow } = useFrameEffects();
 
   const [hardware] = useState(createFlashlightClient);
+
   const finishPreview = useRef<(() => void) | null>(null);
+
   const off = hardware.stop;
 
   const play = useCallback(async ({
@@ -102,6 +104,7 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
 
       return !pulse.signal.aborted && !document.hidden && hasCurrentVisit;
     };
+
     const isEffectEnabled = flashlightEnabled || withFrameShadow;
     const canStartPulse = canPlay();
 
@@ -114,7 +117,9 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
     const playHardware = async () => {
       const started = await startFlashlight(pulse, { duration, canStart: canPlay });
 
-      if (started && duration && duration > 0 && !pulse.signal.aborted) {
+      const durationIsValid = duration && duration > 0;
+
+      if (started && durationIsValid && !pulse.signal.aborted) {
         await new Promise<void>((resolve) => {
           pulse.signal.addEventListener('abort', () => resolve(), { once: true });
         });
@@ -135,6 +140,7 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
 
     // Frame feedback is available even while the physical device is asking for permission.
     finishPreview.current?.();
+
     updateShadow(shadowEffectId, shadowId, { hidden: false });
 
     const framePlayback = new Promise<void>((resolve) => {
@@ -144,11 +150,14 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
         clearTimeout(timer);
         pulse.signal.removeEventListener('abort', finish);
         finishPreview.current = null;
+
         updateShadow(shadowEffectId, shadowId, { hidden: true });
+
         resolve();
       };
 
       finishPreview.current = finish;
+
       pulse.signal.addEventListener('abort', finish, { once: true });
 
       if (duration && duration > 0) {
@@ -208,6 +217,7 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
     }
 
     const pulse = hardware.prepare();
+
     const timer = setTimeout(() => {
       void play({
         pulse,

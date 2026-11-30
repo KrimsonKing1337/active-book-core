@@ -1,10 +1,9 @@
 import { store } from '@store';
 import { mainActions } from '@store/main';
 
-import type { DevicePulse } from './deviceOwnership';
-
-import { createDeviceOwnership } from './deviceOwnership';
+import { type DevicePulse, createDeviceOwnership } from './deviceOwnership';
 import { getNativeHardware } from './nativeHardware';
+
 import {
   canPrepareWebFlashlight,
   deactivateWebFlashlight,
@@ -59,7 +58,9 @@ const prepareFlashlightTransport = async (signal: AbortSignal) => {
         store.dispatch(mainActions.setIsFlashlightAvailable('native'));
         store.dispatch(mainActions.setFlashlightProblems(''));
 
-        return (activation: AbortSignal) => native.setEnabled(true, activation);
+        return (activation: AbortSignal) => {
+          return native.setEnabled(true, activation);
+        };
       }
     } else {
       const track = await prepareWebFlashlight(signal);
@@ -72,18 +73,23 @@ const prepareFlashlightTransport = async (signal: AbortSignal) => {
         store.dispatch(mainActions.setIsFlashlightAvailable('web'));
         store.dispatch(mainActions.setFlashlightProblems(''));
 
-        return () => setWebFlashlight(true, track);
+        return () => {
+          return setWebFlashlight(true, track);
+        };
       }
     }
 
     store.dispatch(mainActions.setIsFlashlightAvailable(false));
     store.dispatch(mainActions.setFlashlightProblems('Вспышка не найдена'));
   } catch (error) {
-    if (!signal.aborted) {
-      store.dispatch(mainActions.setIsFlashlightAvailable(false));
-      store.dispatch(mainActions.setFlashlightProblems('Не удалось получить доступ к вспышке'));
-      console.error('Failed to prepare flashlight', error);
+    if (signal.aborted) {
+      return;
     }
+
+    store.dispatch(mainActions.setIsFlashlightAvailable(false));
+    store.dispatch(mainActions.setFlashlightProblems('Не удалось получить доступ к вспышке'));
+
+    console.error('Failed to prepare flashlight', error);
   }
 
   return null;
@@ -92,6 +98,7 @@ const prepareFlashlightTransport = async (signal: AbortSignal) => {
 export const prepareFlashlight = async (signal: AbortSignal) => {
   if (!document.hidden) {
     const preparation = AbortSignal.any([signal, ownership.getSignal()]);
+
     await prepareFlashlightTransport(preparation);
   }
 };

@@ -19,7 +19,9 @@ export const Vibration = () => {
 
   const [hardware] = useState(createVibrationClient);
 
-  useEffect(() => hardware.stop, [hardware]);
+  useEffect(() => {
+    return hardware.stop;
+  }, [hardware]);
 
   const toggleClickHandler = (value: boolean) => {
     dispatch(configActions.setVibration(value));
@@ -31,6 +33,7 @@ export const Vibration = () => {
     }
 
     const pulse = hardware.prepare();
+
     void startVibration(pulse, {
       duration: 300,
       canStart: () => !document.hidden,

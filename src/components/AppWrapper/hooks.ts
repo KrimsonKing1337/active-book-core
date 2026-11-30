@@ -48,6 +48,7 @@ export const useVisibilityChangeHandler = () => {
     return () => {
       document.removeEventListener('visibilitychange', handler);
       window.removeEventListener('pagehide', stopHardware);
+
       stopHardware();
     };
   }, []);

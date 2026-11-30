@@ -123,6 +123,7 @@ export const Page0 = ({
     readingRequest.current?.abort();
 
     const request = new AbortController();
+
     readingRequest.current = request;
 
     if (flashlightEnabled) {

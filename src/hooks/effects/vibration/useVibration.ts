@@ -21,11 +21,16 @@ import { createVibrationClient, startVibration } from '@utils/effects/vibration'
 
 import { useVibrationPreview } from './useVibrationPreview';
 
+export type UseVibrationPlayOptions = {
+  duration: number;
+  isCurrent: () => boolean;
+};
+
 export const useVibration = (options?: VibrationEffectOptions) => {
   const appMode = useAppMode();
-  const { start: startPreview, stop: stopPreview } = useVibrationPreview();
   const canStart = useCanStartPageEffects();
   const presented = usePagePresented();
+  const { start: startPreview, stop: stopPreview } = useVibrationPreview();
 
   const currentPage = useSelector(mainSelectors.page);
   const isVibrationAvailable = useSelector(mainSelectors.isVibrationAvailable);
@@ -39,10 +44,7 @@ export const useVibration = (options?: VibrationEffectOptions) => {
 
   const [hardware] = useState(createVibrationClient);
 
-  const play = useCallback((pulse: DevicePulse, options: {
-    duration: number;
-    isCurrent: () => boolean;
-  }) => {
+  const play = useCallback((pulse: DevicePulse, options: UseVibrationPlayOptions) => {
     const { duration, isCurrent } = options;
 
     const canStart = () => {
@@ -59,8 +61,10 @@ export const useVibration = (options?: VibrationEffectOptions) => {
 
     startPreview(duration);
 
+    const vibrationIsOn = appMode !== 'editor' || vibrationEnabled;
+
     // The visual preview works without a motor. Reader imperative calls keep their current policy.
-    const canVibrate = isVibrationAvailable && (appMode !== 'editor' || vibrationEnabled);
+    const canVibrate = isVibrationAvailable && vibrationIsOn;
 
     if (canVibrate) {
       void startVibration(pulse, { duration, canStart });
@@ -75,7 +79,10 @@ export const useVibration = (options?: VibrationEffectOptions) => {
   const on = useCallback((duration: number) => {
     const pulse = hardware.prepare();
 
-    play(pulse, { duration, isCurrent: () => true });
+    play(pulse, {
+      duration,
+      isCurrent: () => true,
+    });
   }, [hardware, play]);
 
   const off = useCallback(() => {
@@ -113,7 +120,12 @@ export const useVibration = (options?: VibrationEffectOptions) => {
     }
 
     const pulse = hardware.prepare();
-    const start = () => play(pulse, { duration, isCurrent: canStart });
+
+    const start = () => play(pulse, {
+      duration,
+      isCurrent: canStart,
+    });
+
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     if (delay <= 0) {
@@ -124,6 +136,7 @@ export const useVibration = (options?: VibrationEffectOptions) => {
 
     return () => {
       clearTimeout(timer);
+
       pulse.stop();
       stopPreview();
     };

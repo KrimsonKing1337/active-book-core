@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useDispatch, useSelector } from '@store';
+
 import { configActions } from '@store/config';
 import { mainSelectors } from '@store/main';
 
@@ -33,6 +34,7 @@ export const Flashlight = () => {
     }
 
     const pulse = hardware.prepare();
+
     void startFlashlight(pulse, {
       duration: 100,
       canStart: () => !document.hidden,

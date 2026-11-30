@@ -44,22 +44,33 @@ const openCamera = async (consumers: Set<AbortSignal>) => {
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: 'environment' },
   });
+
   const candidate = stream.getVideoTracks()[0];
+
   let keepTrack = false;
 
   try {
     const current = preparation;
-    const hasConsumer = [...consumers].some((signal) => !signal.aborted);
+    const consumersAreTheSame = current?.consumers === consumers;
 
-    if (!candidate || current?.consumers !== consumers || !hasConsumer) {
+    const hasConsumer = [...consumers].some((signal) => {
+      return !signal.aborted;
+    });
+
+    if (!candidate || !consumersAreTheSame || !hasConsumer) {
       return null;
     }
 
     current.stream = stream;
 
     const supported = await supportsTorch(candidate);
+
     const isCurrentPreparation = preparation === current;
-    const stillHasConsumer = [...consumers].some((signal) => !signal.aborted);
+
+    const stillHasConsumer = [...consumers].some((signal) => {
+      return !signal.aborted;
+    });
+
     keepTrack = supported && isCurrentPreparation && stillHasConsumer && candidate.readyState === 'live';
 
     if (keepTrack) {
@@ -91,6 +102,7 @@ export const prepareWebFlashlight = (signal: AbortSignal) => {
 
   if (!preparation) {
     const consumers = new Set([signal]);
+
     const pending = openCamera(consumers).finally(() => {
       if (preparation?.consumers === consumers) {
         preparation = undefined;
@@ -105,14 +117,17 @@ export const prepareWebFlashlight = (signal: AbortSignal) => {
   return preparation.track;
 };
 
+type Torch = MediaTrackConstraintSet & {
+  torch: boolean
+};
+
 export const setWebFlashlight = async (enabled: boolean, candidate = track) => {
   if (!candidate || candidate.readyState !== 'live') {
     return !enabled;
   }
 
-  const torch: MediaTrackConstraintSet & {
-    torch: boolean
-  } = { torch: enabled };
+  const torch: Torch = { torch: enabled };
+
   await candidate.applyConstraints({ advanced: [torch] });
 
   if (candidate.readyState !== 'live') {
@@ -126,9 +141,11 @@ export const setWebFlashlight = async (enabled: boolean, candidate = track) => {
 
 export const releaseWebFlashlight = () => {
   const opening = preparation?.stream;
+
   preparation = undefined;
 
   const current = track;
+
   track = null;
 
   current?.stop();

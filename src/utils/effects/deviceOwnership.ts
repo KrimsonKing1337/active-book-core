@@ -14,12 +14,14 @@ export type DevicePulse = {
 
 export const createDeviceOwnership = (device: string, deactivate: DeviceOperation) => {
   let session = new AbortController();
+
   let owner: DevicePulse | undefined;
   let physicalOperations = Promise.resolve();
 
   // Only physical writes share this barrier. Permission checks and delays run outside it.
   const write = <Result>(operation: () => Promise<Result>): Promise<Result> => {
     const result = physicalOperations.then(operation);
+
     physicalOperations = result.then(() => {}, (error: unknown) => {
       console.error(`Could not control ${device}`, error);
     });
@@ -45,6 +47,7 @@ export const createDeviceOwnership = (device: string, deactivate: DeviceOperatio
 
       const cancellation = new AbortController();
       const { signal } = cancellation;
+
       let timer: ReturnType<typeof setTimeout> | undefined;
       let hasRequestedStart = false;
 
@@ -54,6 +57,7 @@ export const createDeviceOwnership = (device: string, deactivate: DeviceOperatio
         }
 
         cancellation.abort();
+
         clearTimeout(timer);
 
         if (pending === pulse) {
@@ -68,6 +72,7 @@ export const createDeviceOwnership = (device: string, deactivate: DeviceOperatio
           void write(async () => {
             if (owner === pulse) {
               await turnOff();
+
               owner = undefined;
             }
           });
@@ -102,6 +107,7 @@ export const createDeviceOwnership = (device: string, deactivate: DeviceOperatio
           if (!canKeepPlaying) {
             // The transport applied a start that was cancelled before its acknowledgement.
             owner = undefined;
+
             previous?.stop();
             await turnOff();
 
@@ -127,7 +133,12 @@ export const createDeviceOwnership = (device: string, deactivate: DeviceOperatio
         start,
         stop,
       };
-      session.signal.addEventListener('abort', stop, { once: true, signal });
+
+      session.signal.addEventListener('abort', stop, {
+        once: true,
+        signal,
+      });
+
       pending = pulse;
 
       return pulse;
@@ -143,11 +154,13 @@ export const createDeviceOwnership = (device: string, deactivate: DeviceOperatio
 
   const stopAll = () => {
     const previousSession = session;
+
     session = new AbortController();
     owner = undefined;
 
     // Queue the unconditional stop before abort handlers can request another write.
     const stopped = write(turnOff);
+
     previousSession.abort();
 
     return stopped;

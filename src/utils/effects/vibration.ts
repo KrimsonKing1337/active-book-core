@@ -38,7 +38,9 @@ const vibrate = (duration: number, signal: AbortSignal) => {
   return applied;
 };
 
-const ownership = createDeviceOwnership('vibration', (signal) => vibrate(0, signal));
+const ownership = createDeviceOwnership('vibration', (signal) => {
+  return vibrate(0, signal);
+});
 
 export const createVibrationClient = ownership.createClient;
 export const stopAllVibration = ownership.stopAll;
@@ -61,8 +63,12 @@ export const startVibration = (pulse: DevicePulse, { duration, canStart }: Vibra
     return Promise.resolve(false);
   }
 
+  const activate = (signal: AbortSignal) => {
+    return vibrate(duration, signal);
+  };
+
   return pulse.start({
     canStart,
-    activate: (signal) => vibrate(duration, signal),
+    activate,
   });
 };
