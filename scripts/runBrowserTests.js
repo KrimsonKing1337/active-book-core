@@ -30,6 +30,7 @@ export const browserTests = [
   'visualPlacement/visualPlacement.browser.test.js',
   'visualLifecycle/visualLifecycle.browser.test.js',
   'visualPlayback/visualPlayback.browser.test.js',
+  'hardwarePlayback/hardwarePlayback.browser.test.js',
   'unifiedVisualEffects/unifiedVisualEffects.browser.test.js',
   'visualPlayground/visualPlayground.browser.test.js',
   'visualPlayground/persistentStory.browser.test.js',

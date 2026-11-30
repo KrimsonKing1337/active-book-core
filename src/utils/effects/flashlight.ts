@@ -23,6 +23,7 @@ const ownership = createDeviceOwnership('flashlight', (signal) => {
 });
 
 export const createFlashlightClient = ownership.createClient;
+export const getFlashlightStopSignal = ownership.getSignal;
 
 export const stopAllFlashlight = () => {
   const stopped = ownership.stopAll();

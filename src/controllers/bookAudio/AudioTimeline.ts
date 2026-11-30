@@ -1,3 +1,5 @@
+import type { Timer } from '@types';
+
 import type { HowlWrapper } from '@utils/effects/audio/HowlWrapper';
 
 import type { AudioDescription } from './descriptions';
@@ -17,7 +19,7 @@ const MAX_TIMER_DELAY = 2 ** 31 - 1;
 
 export class AudioTimeline {
   private startedAt: number | null = null;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private timer: Timer;
   private attempt: PlaybackAttempt | null = null;
   private isAutoplayPending: boolean;
   private hasStoppedAutomatically = false;

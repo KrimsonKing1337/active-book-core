@@ -266,3 +266,26 @@ test('a camera returned after global stop cannot replace the newly opened track'
   expect(previous.track.stop).toHaveBeenCalledTimes(1);
   expect(current.track.getSettings().torch).toBe(true);
 });
+
+test('cancelling a Web pulse settles its own wait while a current pulse shares the camera request', async () => {
+  const {
+    getUserMedia,
+    setEnabled,
+    stream,
+  } = createHardwareFixture('web');
+  const permission = deferred<typeof stream>();
+  getUserMedia.mockReturnValueOnce(permission.promise);
+
+  const client = createFlashlightClient();
+  const waiting = startFlashlight(client.prepare(), { duration: undefined, canStart });
+  client.stop();
+  await expect(waiting).resolves.toBe(false);
+
+  const current = startFlashlight(client.prepare(), { duration: undefined, canStart });
+  expect(getUserMedia).toHaveBeenCalledTimes(1);
+  expect(setEnabled).not.toHaveBeenCalled();
+
+  permission.resolve(stream);
+  await expect(current).resolves.toBe(true);
+  expect(setEnabled.mock.calls).toEqual([[true]]);
+});

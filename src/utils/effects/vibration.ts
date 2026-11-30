@@ -44,6 +44,7 @@ const ownership = createDeviceOwnership('vibration', (signal) => {
 
 export const createVibrationClient = ownership.createClient;
 export const stopAllVibration = ownership.stopAll;
+export const getVibrationStopSignal = ownership.getSignal;
 
 export const canUseVibration = () => {
   const native = getNativeHardware()?.vibration;

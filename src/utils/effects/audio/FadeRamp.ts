@@ -1,3 +1,5 @@
+import type { Timer } from '@types';
+
 export type FadeTime = {
   wall: number;
   playback: number;
@@ -23,7 +25,7 @@ export class FadeRamp {
   private from: number;
   private playbackStart: number;
   private playbackDeadline: number;
-  private timer?: ReturnType<typeof setTimeout>;
+  private timer: Timer;
   private resolve = (_completed: boolean) => {};
 
   constructor(options: RampOptions, private readonly onDeadline: () => void) {

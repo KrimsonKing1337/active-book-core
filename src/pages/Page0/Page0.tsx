@@ -23,7 +23,7 @@ import {
 } from '@components';
 
 import { Flags, modalsWereShowed } from '@utils/localStorage/modalsWereShowed';
-import { prepareFlashlight, shouldRequestCamera } from '@utils/effects/flashlight';
+import { shouldRequestCamera } from '@utils/effects/flashlight';
 import { get as localStorageGet } from '@utils/localStorage/localStorage';
 import { HowlWrapper } from '@utils/effects/audio/HowlWrapper';
 
@@ -125,14 +125,6 @@ export const Page0 = ({
     const request = new AbortController();
 
     readingRequest.current = request;
-
-    if (flashlightEnabled) {
-      await prepareFlashlight(request.signal);
-    }
-
-    if (request.signal.aborted) {
-      return;
-    }
 
     if (goCallback) {
       await goCallback();

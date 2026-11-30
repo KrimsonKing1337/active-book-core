@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from 'react';
 
 import type {
   AudioEffect,
+  HardwareEffect,
   VisualEffectDefinition,
   VisualEffectRegistration,
 } from '@active-book/types';
@@ -30,6 +31,7 @@ export type AppWrapperProps = {
   definitions?: readonly VisualEffectDefinition[];
   /** Internal input for the book audio owner. */
   audioDescriptions?: readonly AudioEffect<number>[];
+  hardwareEffects?: readonly HardwareEffect[];
   tableOfContents: TableOfContents;
   editorTools?: ReactNode;
   ref?: Ref<HTMLDivElement>;

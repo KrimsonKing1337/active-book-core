@@ -1,13 +1,23 @@
 type TorchCapabilities = Omit<MediaTrackCapabilities, 'torch'> & {
   torch?: boolean | readonly boolean[]
 };
+
 type TorchSettings = MediaTrackSettings & {
   torch?: boolean
 };
 
+type CameraResultTrack = {
+  track: MediaStreamTrack | null
+};
+
+type CameraResultError = {
+  error: unknown
+};
+
+type CameraResult = CameraResultTrack | CameraResultError;
+
 type Preparation = {
-  consumers: Set<AbortSignal>;
-  track: Promise<MediaStreamTrack | null>;
+  consumers: Set<(result: CameraResult) => void>;
   stream?: MediaStream;
 };
 
@@ -40,7 +50,7 @@ const supportsTorch = async (candidate: MediaStreamTrack) => {
   return photo.fillLightMode?.includes('flash') ?? false;
 };
 
-const openCamera = async (consumers: Set<AbortSignal>) => {
+const openCamera = async (current: Preparation) => {
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: 'environment' },
   });
@@ -50,19 +60,14 @@ const openCamera = async (consumers: Set<AbortSignal>) => {
   let keepTrack = false;
 
   try {
-    const current = preparation;
+    const isCurrentPreparation = preparation === current;
+    const hasConsumers = current.consumers.size > 0;
 
-    if (!current || !candidate) {
+    if (!isCurrentPreparation || !hasConsumers) {
       return null;
     }
 
-    const consumersAreTheSame = current.consumers === consumers;
-
-    const hasConsumer = [...consumers].some((signal) => {
-      return !signal.aborted;
-    });
-
-    if (!consumersAreTheSame || !hasConsumer) {
+    if (!candidate) {
       return null;
     }
 
@@ -70,17 +75,11 @@ const openCamera = async (consumers: Set<AbortSignal>) => {
 
     const supported = await supportsTorch(candidate);
 
-    const isCurrentPreparation = preparation === current;
-
-    const stillHasConsumer = [...consumers].some((signal) => {
-      return !signal.aborted;
-    });
-
-    if (!supported || !isCurrentPreparation) {
+    if (!supported || preparation !== current) {
       return null;
     }
 
-    if (!stillHasConsumer || candidate.readyState !== 'live') {
+    if (current.consumers.size === 0 || candidate.readyState !== 'live') {
       return null;
     }
 
@@ -89,13 +88,23 @@ const openCamera = async (consumers: Set<AbortSignal>) => {
 
     return track;
   } finally {
-    for (const streamTrack of stream.getTracks()) {
-      const shouldRelease = !keepTrack || streamTrack !== candidate;
+    for (const streamTrackCur of stream.getTracks()) {
+      const shouldRelease = !keepTrack || streamTrackCur !== candidate;
 
-      if (shouldRelease && streamTrack.readyState !== 'ended') {
-        streamTrack.stop();
+      if (shouldRelease && streamTrackCur.readyState !== 'ended') {
+        streamTrackCur.stop();
       }
     }
+  }
+};
+
+const completePreparation = (current: Preparation, result: CameraResult) => {
+  if (preparation === current) {
+    preparation = undefined;
+  }
+
+  for (const finish of current.consumers) {
+    finish(result);
   }
 };
 
@@ -109,27 +118,52 @@ export const prepareWebFlashlight = (signal: AbortSignal) => {
   }
 
   if (!preparation) {
-    const consumers = new Set([signal]);
+    const current: Preparation = { consumers: new Set() };
 
-    const pending = openCamera(consumers).finally(() => {
-      if (preparation?.consumers === consumers) {
-        preparation = undefined;
-      }
-    });
+    preparation = current;
 
-    preparation = { consumers, track: pending };
-  } else {
-    preparation.consumers.add(signal);
+    // The browser permission prompt is shared and can outlive all current pulses.
+    void openCamera(current).then(
+      (track) => completePreparation(current, { track }),
+      (error: unknown) => completePreparation(current, { error }),
+    );
   }
 
-  return preparation.track;
+  const current = preparation;
+
+  return new Promise<MediaStreamTrack | null>((resolve, reject) => {
+    const cancel = () => finish({ track: null });
+
+    const finish = (result: CameraResult) => {
+      current.consumers.delete(finish);
+      signal.removeEventListener('abort', cancel);
+
+      if ('error' in result) {
+        reject(result.error);
+      } else {
+        resolve(result.track);
+      }
+    };
+
+    if (signal.aborted) {
+      cancel();
+
+      return;
+    }
+
+    current.consumers.add(finish);
+    signal.addEventListener('abort', cancel, { once: true });
+  });
 };
 
 type Torch = MediaTrackConstraintSet & {
-  torch: boolean
+  torch: boolean;
 };
 
-export const setWebFlashlight = async (enabled: boolean, candidate = track) => {
+export const setWebFlashlight = async (
+  enabled: boolean,
+  candidate = track,
+) => {
   if (!candidate || candidate.readyState !== 'live') {
     return !enabled;
   }
@@ -148,9 +182,11 @@ export const setWebFlashlight = async (enabled: boolean, candidate = track) => {
 };
 
 export const releaseWebFlashlight = () => {
-  const opening = preparation?.stream;
+  const opening = preparation;
 
-  preparation = undefined;
+  if (opening) {
+    completePreparation(opening, { track: null });
+  }
 
   const current = track;
 
@@ -158,9 +194,11 @@ export const releaseWebFlashlight = () => {
 
   current?.stop();
 
-  for (const streamTrack of opening?.getTracks() ?? []) {
-    if (streamTrack.readyState !== 'ended') {
-      streamTrack.stop();
+  const streamTracks = opening?.stream?.getTracks() ?? [];
+
+  for (const streamTrackCur of streamTracks) {
+    if (streamTrackCur.readyState !== 'ended') {
+      streamTrackCur.stop();
     }
   }
 };

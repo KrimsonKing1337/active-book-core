@@ -1,3 +1,5 @@
+import type { Timer } from '@types';
+
 type DeviceOperation = (signal: AbortSignal) => boolean | Promise<boolean>;
 
 type PulseStart = {
@@ -48,7 +50,7 @@ export const createDeviceOwnership = (device: string, deactivate: DeviceOperatio
       const cancellation = new AbortController();
       const { signal } = cancellation;
 
-      let timer: ReturnType<typeof setTimeout> | undefined;
+      let timer: Timer;
       let hasRequestedStart = false;
 
       const stop = () => {

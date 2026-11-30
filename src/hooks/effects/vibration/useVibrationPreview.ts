@@ -1,17 +1,19 @@
-import {
-  useCallback,
-  useId,
-  useRef,
-} from 'react';
+import { useCallback, useId } from 'react';
+
+import type { EffectLifetime } from '@active-book/types';
+
+import { usePulseFeedback } from '@controllers/hardwareEffects/hooks/usePulseFeedback';
 
 import type { FrameEffect, FrameShadowItem } from '@hooks/effects/frame/@types';
 import { useFrameEffect, useFrameEffects } from '@hooks/effects/frame';
 
 import { useAppMode } from '@components/App/AppModeContext';
 
+import { getVibrationStopSignal } from '@utils/effects/vibration';
+
 const MIN_PREVIEW_DURATION = 15;
 
-export const useVibrationPreview = () => {
+export const useVibrationPreview = (lifetime?: EffectLifetime) => {
   const { updateShadow } = useFrameEffects();
 
   const appMode = useAppMode();
@@ -19,8 +21,6 @@ export const useVibrationPreview = () => {
   const generatedId = useId();
   const effectId = `vibration-preview-${generatedId}`;
   const shadowId = 'feedback';
-
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const shadow: FrameShadowItem = {
     id: shadowId,
@@ -41,50 +41,34 @@ export const useVibrationPreview = () => {
     };
   }
 
-  useFrameEffect(effect);
+  useFrameEffect(effect, lifetime);
 
-  const setHidden = useCallback((hidden: boolean) => {
+  const setVisible = useCallback((visible: boolean) => {
     updateShadow({
       effectId,
       shadowId,
-      changes: { hidden },
+      changes: { hidden: !visible },
     });
   }, [updateShadow, effectId]);
 
-  const stop = useCallback(() => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-
-      timerRef.current = null;
-    }
-
-    if (appMode === 'editor') {
-      setHidden(true);
-    }
-  }, [appMode, setHidden]);
+  const { start: show, stop } = usePulseFeedback(setVisible);
 
   const start = useCallback((duration: number) => {
-    if (appMode !== 'editor' || !Number.isFinite(duration) || duration <= 0) {
+    if (appMode !== 'editor') {
       return;
     }
 
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
+    const hasValidDuration = Number.isFinite(duration) && duration > 0;
+
+    if (!hasValidDuration) {
+      return;
     }
 
-    setHidden(false);
+    void show({
+      duration: Math.max(duration, MIN_PREVIEW_DURATION),
+      signal: getVibrationStopSignal(),
+    });
+  }, [appMode, show]);
 
-    const previewDuration = Math.max(duration, MIN_PREVIEW_DURATION);
-
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-
-      setHidden(true);
-    }, previewDuration);
-  }, [appMode, setHidden]);
-
-  return {
-    start,
-    stop,
-  };
+  return { start, stop };
 };

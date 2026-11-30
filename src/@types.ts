@@ -6,8 +6,8 @@ import type { HowlWrapper } from '@utils/effects/audio/HowlWrapper';
 
 export type AppMode = 'reader' | 'editor';
 
-export type Timer = ReturnType<typeof setTimeout> | null;
-export type Interval = ReturnType<typeof setInterval> | null;
+export type Timer = ReturnType<typeof setTimeout> | undefined;
+export type Interval = ReturnType<typeof setInterval> | undefined;
 
 export type HowlInst = HowlWrapper | null;
 export type HowlInstances = Record<string, HowlInst>;
@@ -33,23 +33,7 @@ export type AudioEffectOptions = {
   onStop?: () => void;
 };
 
-export type VibrationEffectOptions = {
-  id: string;
-  page: number;
-  duration: number;
-  delay?: number;
-  playOnLoad?: boolean;
-};
-
-export type FlashlightEffectOptions = {
-  id: string;
-  page: number;
-  duration: number;
-  delay?: number;
-  playOnLoad?: boolean;
-  withFrameShadow?: boolean;
-  speed?: number;
-};
+export type { FlashlightEffectOptions, VibrationEffectOptions } from '@active-book/types';
 
 export type ThemeOptions = {
   main: string;

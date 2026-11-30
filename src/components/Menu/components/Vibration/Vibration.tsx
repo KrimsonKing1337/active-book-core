@@ -1,50 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from '@store';
+import { configActions, configSelectors } from '@store/config';
 
-import { useDispatch } from '@store';
-import { configActions } from '@store/config';
+import { useVibration } from '@hooks/effects/vibration';
 
 import { Spoiler } from '@components/Spoiler';
 import { Toggle } from '@components/Toggle';
-
-import {
-  createVibrationClient,
-  startVibration,
-  stopAllVibration,
-} from '@utils/effects/vibration';
 
 import * as styles from './Vibration.module.scss';
 
 export const Vibration = () => {
   const dispatch = useDispatch();
 
-  const [hardware] = useState(createVibrationClient);
+  const enabled = useSelector(configSelectors.vibration);
 
-  useEffect(() => {
-    return hardware.stop;
-  }, [hardware]);
+  const { vibrationOn } = useVibration();
 
   const toggleClickHandler = (value: boolean) => {
     dispatch(configActions.setVibration(value));
 
-    if (!value) {
-      void stopAllVibration();
-
-      return;
+    if (value) {
+      void vibrationOn(300);
     }
-
-    const pulse = hardware.prepare();
-
-    void startVibration(pulse, {
-      duration: 300,
-      canStart: () => !document.hidden,
-    });
   };
 
   return (
     <div className={styles.Vibration}>
       <Toggle
         label="Вибрация (там, где доступно)"
-        isActiveDefault={true}
+        isActive={enabled}
         withoutBorder={true}
         onClickOn={() => toggleClickHandler(true)}
         onClickOff={() => toggleClickHandler(false)}
