@@ -57,8 +57,17 @@ export const FrameDemo = (props: VisualRendererProps) => {
       data-token={token}
       data-run-status={status}
     >
-      <FrameRenderer {...props} params={shadowParams} />
-      <FrameRenderer {...props} id={`${props.id}-text`} params={textParams} />
+      <FrameRenderer
+        id={props.id}
+        regions={props.regions}
+        params={shadowParams}
+      />
+
+      <FrameRenderer
+        id={`${props.id}-text`}
+        regions={props.regions}
+        params={textParams}
+      />
     </div>
   );
 };

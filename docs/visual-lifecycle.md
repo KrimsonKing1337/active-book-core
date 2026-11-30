@@ -105,7 +105,8 @@ A visit aborted before reveal cannot start or reset playback.
 
 The host waits for a late playback ref while the visit is current. Manual commands
 consume that pending autoplay for the visit. Custom renderers always expose all three
-methods through the ref, including no-op methods for static effects. A custom
+methods through the ref, including no-op methods for static effects. Attach that ref
+at the layer that owns playback when composing renderers. A custom
 asynchronous `play` must invalidate its own pending work on `pause`, `stop` and unmount.
 The host handles command rejections and guards controllers by activation and handle.
 
