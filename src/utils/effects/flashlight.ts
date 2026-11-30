@@ -83,7 +83,7 @@ const prepareFlashlightTransport = async (signal: AbortSignal) => {
     store.dispatch(mainActions.setFlashlightProblems('Вспышка не найдена'));
   } catch (error) {
     if (signal.aborted) {
-      return;
+      return null;
     }
 
     store.dispatch(mainActions.setIsFlashlightAvailable(false));

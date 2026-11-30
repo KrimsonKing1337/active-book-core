@@ -33,8 +33,8 @@ export const useVibration = (options?: VibrationEffectOptions) => {
   const { start: startPreview, stop: stopPreview } = useVibrationPreview();
 
   const currentPage = useSelector(mainSelectors.page);
-  const isVibrationAvailable = useSelector(mainSelectors.isVibrationAvailable);
-  const vibrationEnabled = useSelector(configSelectors.vibration);
+  const hasVibrationSupport = useSelector(mainSelectors.isVibrationAvailable);
+  const isVibrationEnabledInSettings = useSelector(configSelectors.vibration);
 
   const id = options?.id;
   const page = options?.page;
@@ -61,18 +61,18 @@ export const useVibration = (options?: VibrationEffectOptions) => {
 
     startPreview(duration);
 
-    const vibrationIsOn = appMode !== 'editor' || vibrationEnabled;
+    const isVibrationAllowedInMode = appMode !== 'editor' || isVibrationEnabledInSettings;
 
     // The visual preview works without a motor. Reader imperative calls keep their current policy.
-    const canVibrate = isVibrationAvailable && vibrationIsOn;
+    const canVibrate = hasVibrationSupport && isVibrationAllowedInMode;
 
     if (canVibrate) {
       void startVibration(pulse, { duration, canStart });
     }
   }, [
     appMode,
-    isVibrationAvailable,
-    vibrationEnabled,
+    hasVibrationSupport,
+    isVibrationEnabledInSettings,
     startPreview,
   ]);
 
@@ -111,7 +111,7 @@ export const useVibration = (options?: VibrationEffectOptions) => {
       return;
     }
 
-    if (!isVibrationAvailable || !vibrationEnabled) {
+    if (!hasVibrationSupport || !isVibrationEnabledInSettings) {
       return;
     }
 
@@ -143,8 +143,8 @@ export const useVibration = (options?: VibrationEffectOptions) => {
   }, [
     currentPage,
     presented,
-    isVibrationAvailable,
-    vibrationEnabled,
+    hasVibrationSupport,
+    isVibrationEnabledInSettings,
     id,
     page,
     duration,

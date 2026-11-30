@@ -51,13 +51,18 @@ const openCamera = async (consumers: Set<AbortSignal>) => {
 
   try {
     const current = preparation;
-    const consumersAreTheSame = current?.consumers === consumers;
+
+    if (!current || !candidate) {
+      return null;
+    }
+
+    const consumersAreTheSame = current.consumers === consumers;
 
     const hasConsumer = [...consumers].some((signal) => {
       return !signal.aborted;
     });
 
-    if (!candidate || !consumersAreTheSame || !hasConsumer) {
+    if (!consumersAreTheSame || !hasConsumer) {
       return null;
     }
 
@@ -71,15 +76,18 @@ const openCamera = async (consumers: Set<AbortSignal>) => {
       return !signal.aborted;
     });
 
-    keepTrack = supported && isCurrentPreparation && stillHasConsumer && candidate.readyState === 'live';
-
-    if (keepTrack) {
-      track = candidate;
-
-      return track;
+    if (!supported || !isCurrentPreparation) {
+      return null;
     }
 
-    return null;
+    if (!stillHasConsumer || candidate.readyState !== 'live') {
+      return null;
+    }
+
+    keepTrack = true;
+    track = candidate;
+
+    return track;
   } finally {
     for (const streamTrack of stream.getTracks()) {
       const shouldRelease = !keepTrack || streamTrack !== candidate;
