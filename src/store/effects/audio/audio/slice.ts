@@ -4,7 +4,11 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import type { HowlInst } from '@types';
 
-import { RemoveAudioInstancePayload, ReplaceAudioInstancePayload, State } from './@types';
+import type {
+  RemoveAudioInstancePayload,
+  ReplaceAudioInstancePayload,
+  State,
+} from './@types';
 
 export const initialState: State = {
   audioInstances: {},

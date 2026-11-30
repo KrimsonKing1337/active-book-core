@@ -32,12 +32,12 @@ type LeaveOptions = {
 
 type DiscardObsoletePreparationsOptions = {
   visit: PageVisit;
-  desiredAudio: Map<string, DesiredAudio>
+  desiredAudio: Map<string, DesiredAudio>;
 };
 
 type ReconcilePageAudioOptions = {
   visit: PageVisit;
-  activationsToFade: AudioActivation[]
+  activationsToFade: AudioActivation[];
 };
 
 export class BookAudio {
@@ -198,7 +198,11 @@ export class BookAudio {
     const state = store.getState();
     const { bookSessionId, visit } = state.main;
 
-    return !!this.unsubscribe && bookSessionId === this.sessionId && visit?.id === visitId;
+    if (!this.unsubscribe || bookSessionId !== this.sessionId) {
+      return false;
+    }
+
+    return visit?.id === visitId;
   }
 
   private reconcile(visit: PageVisit, page: number) {
@@ -215,25 +219,24 @@ export class BookAudio {
 
         const desiredEntry = desiredAudio.get(idCur);
         const hasSameDescription = desiredEntry?.identity === activationCur.identity;
-        const isPreviousPage = activationCur.description.autoPlay === 'onPageEnter'
-          && activationCur.visitId !== visit.id;
+        const isPageActivation = activationCur.description.autoPlay === 'onPageEnter';
+        const hasVisitChanged = activationCur.visitId !== visit.id;
 
-        if (isPreviousPage) {
+        if (isPageActivation && hasVisitChanged) {
           activationCur.timeline.cancelAutoplay();
 
-          const notPresented = visit.presentedAt === null;
+          const isVisitPending = visit.presentedAt === null;
 
-          const someDescriptionIsPreparing = this.descriptions.some((descriptionCur) => {
-            const audioDescription = describeAudio(descriptionCur);
-            const identityIsTheSame = audioDescription === activationCur.identity;
+          const hasMatchingDescription = this.descriptions.some((descriptionCur) => {
+            const identity = describeAudio(descriptionCur);
 
-            return descriptionCur.id === idCur && identityIsTheSame;
+            return descriptionCur.id === idCur && identity === activationCur.identity;
           });
 
           // Keep the revealed instance available through preparation, including on exit.
-          const isPreparing = notPresented && someDescriptionIsPreparing;
+          const shouldKeepUntilPresentation = isVisitPending && hasMatchingDescription;
 
-          if (hasSameDescription || isPreparing) {
+          if (hasSameDescription || shouldKeepUntilPresentation) {
             continue;
           }
         }
@@ -300,8 +303,10 @@ export class BookAudio {
 
     for (const [idCur, activationCur] of this.prepared) {
       const isDesired = desiredAudio.get(idCur)?.identity === activationCur.identity;
+      const isCurrentVisit = activationCur.visitId === visit.id;
+      const shouldKeepPreparation = isCurrentVisit && isDesired;
 
-      if (activationCur.visitId !== visit.id || !isDesired || this.removed.has(idCur)) {
+      if (!shouldKeepPreparation || this.removed.has(idCur)) {
         this.dispose(activationCur);
       }
     }
@@ -327,7 +332,11 @@ export class BookAudio {
     activation.updateDescription(description);
     activation.prepare(visit.id);
 
-    if (visit.presentedAt === null || !this.isCurrentVisit(visit.id) || this.needsSync) {
+    if (visit.presentedAt === null) {
+      return;
+    }
+
+    if (!this.isCurrentVisit(visit.id) || this.needsSync) {
       return;
     }
 
@@ -432,9 +441,14 @@ export class BookAudio {
     const state = store.getState();
 
     const isCurrentSession = state.main.bookSessionId === this.sessionId;
+
+    if (!this.unsubscribe || !isCurrentSession) {
+      return false;
+    }
+
     const isCurrentActivation = this.active.get(id) === activation;
 
-    if (!this.unsubscribe || !isCurrentSession || !isCurrentActivation || activation.audio.isUnloading) {
+    if (!isCurrentActivation || activation.audio.isUnloading) {
       return false;
     }
 
@@ -447,7 +461,11 @@ export class BookAudio {
     const state = store.getState();
     const { isAudioUnlocked, visit } = state.main;
 
-    if (!this.isActive(activation) || !this.isAutoplayEnabled || !isAudioUnlocked) {
+    if (!this.isActive(activation)) {
+      return false;
+    }
+
+    if (!this.isAutoplayEnabled || !isAudioUnlocked) {
       return false;
     }
 
@@ -501,11 +519,18 @@ export class BookAudio {
 
     removeOwnedAudio.set(audio, () => this.remove(activation));
 
-    const action = previous
-      ? audioEffectsActions.replaceAudioInstance({ previous: previous.audio, instance: audio })
-      : audioEffectsActions.setAudioInstance(audio);
+    if (previous) {
+      const action = audioEffectsActions.replaceAudioInstance({
+        previous: previous.audio,
+        instance: audio,
+      });
 
-    store.dispatch(action);
+      store.dispatch(action);
+
+      return;
+    }
+
+    store.dispatch(audioEffectsActions.setAudioInstance(audio));
   }
 
   private unpublish({ audio }: AudioActivation) {
@@ -529,15 +554,31 @@ export class BookAudio {
 
     if (!audio.hasCurrentPlayback()) {
       this.dispose(activation);
-    } else if (audio.isHalting) {
-      activationsToFade.push(activation);
-    } else if (!isReplacement && description.waitTillTheEnd && !timeline.hasReachedStop) {
-      this.retiring.waitForEnd(activation);
-    } else if (description.fadeOut) {
-      activationsToFade.push(activation);
-    } else {
-      this.dispose(activation);
+
+      return;
     }
+
+    if (audio.isHalting) {
+      activationsToFade.push(activation);
+
+      return;
+    }
+
+    const shouldWaitForEnd = !isReplacement && description.waitTillTheEnd;
+
+    if (shouldWaitForEnd && !timeline.hasReachedStop) {
+      this.retiring.waitForEnd(activation);
+
+      return;
+    }
+
+    if (description.fadeOut) {
+      activationsToFade.push(activation);
+
+      return;
+    }
+
+    this.dispose(activation);
   }
 
   private stop = (activation: AudioActivation) => {

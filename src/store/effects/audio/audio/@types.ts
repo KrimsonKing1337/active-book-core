@@ -11,5 +11,5 @@ export type RemoveAudioInstancePayload = {
 
 export type ReplaceAudioInstancePayload = {
   previous: NonNullable<HowlInst>;
-  instance: NonNullable<HowlInst>
+  instance: NonNullable<HowlInst>;
 };
