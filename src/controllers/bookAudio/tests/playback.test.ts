@@ -19,7 +19,7 @@ import {
 test('starts the timeline at the first presented visit and retains both deadlines across navigation', async () => {
   owner.configure([
     range('effect', {
-      playOnLoad: true,
+      autoPlay: 'onRangeEnter',
       delay: 200,
       stopBy: 800,
     }),
@@ -51,7 +51,7 @@ test('starts the timeline at the first presented visit and retains both deadline
 test.each([100, 200])('stopBy takes priority when delay is %i', async (delay) => {
   owner.configure([
     range('effect', {
-      playOnLoad: true,
+      autoPlay: 'onRangeEnter',
       delay,
       stopBy: 100,
     }),
@@ -66,10 +66,10 @@ test.each([100, 200])('stopBy takes priority when delay is %i', async (delay) =>
 test('late interaction uses the original delay and never starts past stopBy', async () => {
   store.dispatch(mainActions.setIsAudioUnlocked(false));
   const options = {
-    playOnLoad: true,
+    autoPlay: 'onRangeEnter',
     delay: 200,
     stopBy: 500,
-  };
+  } as const;
   owner.configure([range('late', options), range('expired', { ...options, stopBy: 250 })], true);
   const late = get('late');
   const expired = get('expired');
@@ -94,7 +94,7 @@ test('late interaction uses the original delay and never starts past stopBy', as
 
 test('retries a rejected automatic request on unlock and ignores callbacks after session close', async () => {
   const play = jest.spyOn(Howl.prototype, 'play').mockReturnValueOnce(42);
-  owner.configure([range('effect', { playOnLoad: true })], true);
+  owner.configure([range('effect', { autoPlay: 'onRangeEnter' })], true);
   const audio = get('effect');
   present();
   emit(audio.howlInst, { name: 'playerror', id: 42 });
@@ -126,9 +126,9 @@ test('stops a manual voice at stopBy and allows another manual start after it', 
 test('restoration retains the first presentation deadline and never submits another automatic start', async () => {
   const description = {
     ...onPage('effect', 1),
-    playOnLoad: true,
+    autoPlay: 'onRangeEnter',
     stopBy: 400,
-  };
+  } as const;
   owner.configure([description], true);
   const audio = get('effect');
   const request = jest.spyOn(audio, 'requestPlayback');
@@ -152,7 +152,7 @@ test.each(['pause', 'stop'] as const)('%s cancels the delayed start while preser
   store.dispatch(mainActions.setIsAudioUnlocked(false));
   owner.configure([
     range('effect', {
-      playOnLoad: true,
+      autoPlay: 'onRangeEnter',
       delay: 100,
       stopBy: 300,
     }),
@@ -174,7 +174,7 @@ test.each(['pause', 'stop'] as const)('%s cancels the delayed start while preser
 });
 
 test('a manual play before delay consumes the pending automatic start', async () => {
-  owner.configure([range('effect', { playOnLoad: true, delay: 100 })], true);
+  owner.configure([range('effect', { autoPlay: 'onRangeEnter', delay: 100 })], true);
   const audio = get('effect');
   const request = jest.spyOn(audio, 'requestPlayback');
   present();
@@ -185,7 +185,7 @@ test('a manual play before delay consumes the pending automatic start', async ()
 
 test('an interrupted transport request cannot revive on a queued unlock or play event', async () => {
   const play = jest.spyOn(Howl.prototype, 'play').mockReturnValueOnce(42);
-  owner.configure([range('effect', { playOnLoad: true })], true);
+  owner.configure([range('effect', { autoPlay: 'onRangeEnter' })], true);
   const audio = get('effect');
   const completed = jest.fn();
   audio.onPlay = completed;

@@ -25,7 +25,7 @@ export class AudioTimeline {
   private lastAttemptUnlockCount = -1;
 
   constructor(private readonly options: TimelineOptions) {
-    this.isAutoplayPending = options.description.playOnLoad ?? false;
+    this.isAutoplayPending = options.description.autoPlay !== 'never';
 
     options.audio.howlInst.on('unlock', this.handleUnlock);
   }

@@ -4,7 +4,11 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import type { HowlInst } from '@types';
 
-import type { RemoveAudioInstancePayload, State } from './@types';
+import type {
+  RemoveAudioInstancePayload,
+  ReplaceAudioInstancePayload,
+  State,
+} from './@types';
 
 export const initialState: State = {
   audioInstances: {},
@@ -41,6 +45,17 @@ const slice = createSlice({
       }
 
       state.audioInstances[instance.id] = instance;
+    },
+
+    replaceAudioInstance(state, action: PayloadAction<ReplaceAudioInstancePayload>) {
+      const { previous, instance } = action.payload;
+      const { id } = instance;
+
+      if (state.audioInstances[id] !== previous) {
+        throw new Error(`Cannot replace audio ID "${id}" without owning its current instance`);
+      }
+
+      state.audioInstances[id] = instance;
     },
 
     removeAudioInstance(state, action: PayloadAction<RemoveAudioInstancePayload>) {
