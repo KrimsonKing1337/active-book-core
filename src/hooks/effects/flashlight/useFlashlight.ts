@@ -34,11 +34,6 @@ type FlashlightRun = {
   isCurrent: () => boolean;
 };
 
-type FlashlightPreview = {
-  pulse: DevicePulse;
-  finish: () => void;
-};
-
 export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) => {
   const canStart = useCanStartPageEffects();
   const presented = usePagePresented();
@@ -94,12 +89,8 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
   const { updateShadow } = useFrameEffects();
 
   const [hardware] = useState(createFlashlightClient);
-  const previewRef = useRef<FlashlightPreview | null>(null);
-
-  const off = useCallback(() => {
-    hardware.stop();
-    previewRef.current?.finish();
-  }, [hardware]);
+  const finishPreview = useRef<(() => void) | null>(null);
+  const off = hardware.stop;
 
   const play = useCallback(async ({
     pulse,
@@ -120,38 +111,44 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
       return;
     }
 
-    let started = false;
+    const playHardware = async () => {
+      const started = await startFlashlight(pulse, { duration, canStart: canPlay });
+
+      if (started && duration && duration > 0 && !pulse.signal.aborted) {
+        await new Promise<void>((resolve) => {
+          pulse.signal.addEventListener('abort', () => resolve(), { once: true });
+        });
+      }
+    };
+
+    let hardwarePlayback: Promise<void> | undefined;
 
     if (flashlightEnabled) {
-      started = await startFlashlight(pulse, { duration, canStart: canPlay });
+      hardwarePlayback = playHardware();
     }
 
-    if (!canPlay() || (!started && !withFrameShadow)) {
+    if (!withFrameShadow) {
+      await hardwarePlayback;
+
       return;
     }
 
-    previewRef.current?.finish();
+    // Frame feedback is available even while the physical device is asking for permission.
+    finishPreview.current?.();
+    updateShadow(shadowEffectId, shadowId, { hidden: false });
 
-    if (withFrameShadow) {
-      updateShadow(shadowEffectId, shadowId, { hidden: false });
-    }
-
-    await new Promise<void>((resolve) => {
+    const framePlayback = new Promise<void>((resolve) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
 
       const finish = () => {
         clearTimeout(timer);
         pulse.signal.removeEventListener('abort', finish);
-        previewRef.current = null;
-
-        if (withFrameShadow) {
-          updateShadow(shadowEffectId, shadowId, { hidden: true });
-        }
-
+        finishPreview.current = null;
+        updateShadow(shadowEffectId, shadowId, { hidden: true });
         resolve();
       };
 
-      previewRef.current = { pulse, finish };
+      finishPreview.current = finish;
       pulse.signal.addEventListener('abort', finish, { once: true });
 
       if (duration && duration > 0) {
@@ -160,6 +157,8 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
         resolve();
       }
     });
+
+    await Promise.all([hardwarePlayback, framePlayback]);
   }, [
     flashlightEnabled,
     withFrameShadow,
@@ -220,12 +219,6 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
     return () => {
       clearTimeout(timer);
       pulse.stop();
-
-      const currentPreview = previewRef.current;
-
-      if (currentPreview?.pulse === pulse) {
-        currentPreview.finish();
-      }
     };
   }, [
     currentPage,
