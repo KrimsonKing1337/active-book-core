@@ -141,7 +141,11 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
     // Frame feedback is available even while the physical device is asking for permission.
     finishPreview.current?.();
 
-    updateShadow(shadowEffectId, shadowId, { hidden: false });
+    updateShadow({
+      effectId: shadowEffectId,
+      shadowId,
+      changes: { hidden: false },
+    });
 
     const framePlayback = new Promise<void>((resolve) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -151,7 +155,11 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
         pulse.signal.removeEventListener('abort', finish);
         finishPreview.current = null;
 
-        updateShadow(shadowEffectId, shadowId, { hidden: true });
+        updateShadow({
+          effectId: shadowEffectId,
+          shadowId,
+          changes: { hidden: true },
+        });
 
         resolve();
       };

@@ -129,11 +129,19 @@ test('frame controls merge style and animation changes through the common sessio
   );
   const { result } = renderHook(useFrameEffects, { wrapper });
   const generation = session.getGeneration('frame');
-  act(() => result.current.updateShadow('frame', 'shadow', {
-    hidden: true,
-    style: { color: 'blue' },
+  act(() => result.current.updateShadow({
+    effectId: 'frame',
+    shadowId: 'shadow',
+    changes: {
+      hidden: true,
+      style: { color: 'blue' },
+    },
   }));
-  act(() => result.current.updateShadow('frame', 'shadow', { animation: { playState: 'paused' } }));
+  act(() => result.current.updateShadow({
+    effectId: 'frame',
+    shadowId: 'shadow',
+    changes: { animation: { playState: 'paused' } },
+  }));
   expect(result.current.effects.frame.shadow).toMatchObject({
     hidden: true,
     style: {
@@ -146,14 +154,66 @@ test('frame controls merge style and animation changes through the common sessio
       playState: 'paused',
     },
   });
-  act(() => result.current.updateShadow('frame', 'different-item', { hidden: false }));
+  act(() => result.current.updateShadow({
+    effectId: 'frame',
+    shadowId: 'different-item',
+    changes: { hidden: false },
+  }));
   expect(result.current.effects.frame.shadow?.hidden).toBe(true);
-  act(() => result.current.updateShadow('frame', 'shadow', { style: { zIndex: 12 } }));
+  act(() => result.current.updateShadow({
+    effectId: 'frame',
+    shadowId: 'shadow',
+    changes: { style: { zIndex: 12 } },
+  }));
   expect(session.getSnapshot()[0].effect.depth.order).toBe(0);
-  act(() => result.current.updateShadow('frame', 'shadow', { style: undefined }));
+  act(() => result.current.updateShadow({
+    effectId: 'frame',
+    shadowId: 'shadow',
+    changes: { style: undefined },
+  }));
   expect(result.current.effects.frame.shadow?.style).toBeUndefined();
   expect(session.getSnapshot()[0].effect.depth.order).toBe(0);
   expect(session.getGeneration('frame')).toBe(generation);
+});
+
+test('frame text controls update only the matching item', () => {
+  const session = createVisualEffects({ pages: 5 });
+  session.register(createBuiltinRegistration({
+    type: 'frame',
+    options: {
+      id: 'frame-text',
+      kind: 'text',
+      text: {
+        id: 'text',
+        leftText: 'Left',
+        rightText: 'Right',
+      },
+    },
+    lifetime: { type: 'page', page: 1 },
+  }));
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <VisualEffectsContext value={session}>
+      {children}
+    </VisualEffectsContext>
+  );
+  const { result } = renderHook(useFrameEffects, { wrapper });
+
+  act(() => result.current.updateText({
+    effectId: 'frame-text',
+    textId: 'different-item',
+    changes: { leftText: 'Ignored' },
+  }));
+  expect(result.current.effects['frame-text'].text?.leftText).toBe('Left');
+
+  act(() => result.current.updateText({
+    effectId: 'frame-text',
+    textId: 'text',
+    changes: { leftText: 'Updated' },
+  }));
+  expect(result.current.effects['frame-text'].text).toMatchObject({
+    leftText: 'Updated',
+    rightText: 'Right',
+  });
 });
 
 test('range declarations reconcile equal input without replacing registration or serializing React nodes', () => {

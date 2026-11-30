@@ -35,7 +35,7 @@ export const useControlledVideoPlayback = (
     const playback = createVideoPlayback(element);
     playback.resetOnDispose = true;
 
-    let intent: Intent;
+    let intent: Intent = 'stopped';
 
     const applyHalt = () => {
       if (!element.paused) {

@@ -71,9 +71,9 @@ export const createVisualControllers = ({ remove, beforeCommand }: VisualControl
 
       get playback() {
         const playback = readPlayback();
-        const willNotPlayback = !playback && !expectsPlayback;
+        const hasPlayback = !!playback || expectsPlayback;
 
-        if (!isCurrent() || willNotPlayback) {
+        if (!isCurrent() || !hasPlayback) {
           return undefined;
         }
 
@@ -101,8 +101,12 @@ export const createVisualControllers = ({ remove, beforeCommand }: VisualControl
 
         return {
           play: () => call('play'),
-          pause: () => call('pause'),
-          stop: () => call('stop'),
+          pause: () => {
+            void call('pause');
+          },
+          stop: () => {
+            void call('stop');
+          },
         };
       },
     };

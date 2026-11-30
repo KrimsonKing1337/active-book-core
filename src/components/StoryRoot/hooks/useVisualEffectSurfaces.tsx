@@ -78,7 +78,10 @@ export const useVisualEffectSurfaces = ({
 
   let retainedPage = 0;
 
-  if (!editor && !presented && retained?.visualEffects === visualEffects && retained?.sessionId === sessionId) {
+  const canRetainPreviousPage = !editor && !presented;
+  const hasSameSession = retained?.visualEffects === visualEffects && retained?.sessionId === sessionId;
+
+  if (canRetainPreviousPage && hasSameSession) {
     retainedPage = retained?.page ?? 0;
   }
 
@@ -122,10 +125,10 @@ export const useVisualEffectSurfaces = ({
 
     visualEffects.prepareVisit(visitId);
 
-    const newRetainActive = active.map(({ effect }) => effect.id);
-    const newRetainActiveSet = new Set(newRetainActive);
+    const activeIds = active.map(({ effect }) => effect.id);
+    const activeIdSet = new Set(activeIds);
 
-    visualEffects.runs.retainActive(newRetainActiveSet);
+    visualEffects.runs.retainActive(activeIdSet);
 
     if (!presented || !canStart()) {
       return;
@@ -139,8 +142,7 @@ export const useVisualEffectSurfaces = ({
       };
     }
 
-    const effects = destination
-      .map(({ effect }) => effect);
+    const effects = destination.map(({ effect }) => effect);
 
     visualEffects.present({
       visitId,

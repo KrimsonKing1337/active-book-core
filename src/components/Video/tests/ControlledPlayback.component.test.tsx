@@ -16,6 +16,23 @@ import {
 
 afterEach(() => jest.restoreAllMocks());
 
+test('a late play event before the first command keeps controlled video stopped', () => {
+  installMedia();
+  const ref = createRef<VisualPlayback>();
+  const { container } = render(
+    <StoreProvider>
+      <Video id="visual" src="first.webm" playbackRef={ref} />
+    </StoreProvider>,
+  );
+  const video = container.querySelector('video')!;
+
+  video.currentTime = 3;
+  void startMedia(video);
+
+  expect(video.paused).toBe(true);
+  expect(video.currentTime).toBe(0);
+});
+
 test('stop before the first frame cancels an outstanding start and resets a late play event', async () => {
   const { play, load } = installMedia();
   const pending = deferred();

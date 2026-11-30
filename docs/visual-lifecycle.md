@@ -70,8 +70,9 @@ selects the union of its listed intervals. There is no traversal of skipped page
 A still-active ID stays under the same plane and VisualSurface React parents.
 `RegisteredVisualEffect` owns its renderer and playback where supported ref. Navigating
 1 -> 2 or directly 2 -> 5 within two disjoint intervals preserves the actual DOM
-node, React state, resource loads and animation. Navigation calls no playback
-commands. Leaving every interval removes that subtree; re-entry creates it anew.
+node, React state and resource loads. Playback follows the authored mode described
+below. Leaving every interval removes that subtree after the destination is revealed;
+re-entry creates it anew.
 Page lifetime uses the same path and creates a fresh renderer after returning.
 
 A registration generation also keys its content. Remove/register with the same
@@ -119,20 +120,20 @@ of the mode saved for the reader.
 
 `getController(id)` returns a shared `VisualEffectController` for a currently
 mounted activation, or undefined when inactive. `destroy()` removes the registration
-and triggers React unmount; repeated calls are harmless. A renderer may expose the
-shared `VisualPlayback` through its React 19 ref. Static renderers ignore the ref
-and have no playback property; they need no fabricated methods.
+and triggers React unmount; repeated calls are harmless. Custom renderers expose the
+shared `VisualPlayback` through their React 19 ref, using no-op methods when necessary.
+Static built-in renderers may ignore the ref and have no playback property.
 
 Playback forwards play (start/resume), pause (preserve position), and stop (reset)
-to that renderer. The host does not infer any of these from editor hiding, loading,
-mask changes or page transitions. Held playback handles become no-ops after their
+to that renderer. Editor hiding, loading and mask changes do not themselves trigger
+playback commands; authored autoplay follows the presentation rules above. Held playback handles become no-ops after their
 activation ends or their underlying ref is replaced. Async play results are returned
 to the caller without scheduling host-side updates after completion.
 
 Renderers release their own timers, animation frames, event listeners, graphics
 resources and pending async work through React effect cleanup. Controller detachment
-only invalidates runtime handles; it does not duplicate renderer cleanup or call
-stop as a replacement for destruction. Async renderer work must cancel or ignore
+invalidates runtime handles. After a genuine renderer disconnection the host also
+calls stop on its last playback handle; this is not a replacement for renderer cleanup. Async renderer work must cancel or ignore
 its own obsolete results, since the agreed renderer contract has no host abort
 signal. The browser fixture demonstrates cancellation of a pending resource load.
 

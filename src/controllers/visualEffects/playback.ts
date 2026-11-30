@@ -51,7 +51,11 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
   const start = (id: string) => {
     const activation = active.get(id);
 
-    if (!activation || commands.has(id) || !canStart(activation)) {
+    if (!activation || commands.has(id)) {
+      return;
+    }
+
+    if (!canStart(activation)) {
       return;
     }
 
@@ -125,10 +129,10 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
       const isNewVisit = previous?.visitId !== next.visitId;
 
       if (isNewVisit) {
-        const previousStatusIsOk = !previous || previous.pending;
+        const needsRangeStart = !previous || previous.pending;
 
         const reset = mode === 'onPageEnter';
-        const startOnEntry = mode === 'onRangeEnter' && previousStatusIsOk;
+        const startOnEntry = mode === 'onRangeEnter' && needsRangeStart;
         const editorPreview = next.editor && mode === 'onRangeEnter';
 
         active.set(id, {

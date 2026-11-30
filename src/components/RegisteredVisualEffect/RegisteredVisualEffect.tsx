@@ -73,16 +73,12 @@ export const RegisteredVisualEffect = memo(({
       return;
     }
 
-    const isFunction = (entity: unknown) => {
-      return typeof entity === 'function';
-    };
+    const hasPlay = typeof playback.play === 'function';
+    const hasPause = typeof playback.pause === 'function';
+    const hasStop = typeof playback.stop === 'function';
+    const hasCompletePlayback = hasPlay && hasPause && hasStop;
 
-    const complete =
-      isFunction(playback.play)
-      && isFunction(playback.pause)
-      && isFunction(playback.stop);
-
-    if (!complete) {
+    if (!hasCompletePlayback) {
       warnMissingPlayback();
 
       return;

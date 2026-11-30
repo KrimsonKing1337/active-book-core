@@ -60,9 +60,13 @@ export const Video = ({
   const ref = elementRef ?? ownRef;
 
   const required = slideActive && !playbackOwner && preload === 'auto';
-  const source = required ? src : undefined;
+  let requiredSource: string | undefined;
 
-  useMediaReadiness(ref, source);
+  if (required) {
+    requiredSource = src;
+  }
+
+  useMediaReadiness(ref, requiredSource);
 
   const externallyControlled = playbackRef != null;
 
