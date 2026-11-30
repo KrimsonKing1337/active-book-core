@@ -1,15 +1,20 @@
 type TorchCapabilities = Omit<MediaTrackCapabilities, 'torch'> & {
   torch?: boolean | readonly boolean[]
 };
+
 type TorchSettings = MediaTrackSettings & {
   torch?: boolean
 };
 
-type CameraResult = {
+type CameraResultTrack = {
   track: MediaStreamTrack | null
-} | {
+};
+
+type CameraResultError = {
   error: unknown
 };
+
+type CameraResult = CameraResultTrack | CameraResultError;
 
 type Preparation = {
   consumers: Set<(result: CameraResult) => void>;
@@ -76,11 +81,11 @@ const openCamera = async (current: Preparation) => {
 
     return track;
   } finally {
-    for (const streamTrack of stream.getTracks()) {
-      const shouldRelease = !keepTrack || streamTrack !== candidate;
+    for (const streamTrackCur of stream.getTracks()) {
+      const shouldRelease = !keepTrack || streamTrackCur !== candidate;
 
-      if (shouldRelease && streamTrack.readyState !== 'ended') {
-        streamTrack.stop();
+      if (shouldRelease && streamTrackCur.readyState !== 'ended') {
+        streamTrackCur.stop();
       }
     }
   }
@@ -107,6 +112,7 @@ export const prepareWebFlashlight = (signal: AbortSignal) => {
 
   if (!preparation) {
     const current: Preparation = { consumers: new Set() };
+
     preparation = current;
 
     // The browser permission prompt is shared and can outlive all current pulses.
@@ -120,6 +126,7 @@ export const prepareWebFlashlight = (signal: AbortSignal) => {
 
   return new Promise<MediaStreamTrack | null>((resolve, reject) => {
     const cancel = () => finish({ track: null });
+
     const finish = (result: CameraResult) => {
       current.consumers.delete(finish);
       signal.removeEventListener('abort', cancel);
@@ -143,10 +150,13 @@ export const prepareWebFlashlight = (signal: AbortSignal) => {
 };
 
 type Torch = MediaTrackConstraintSet & {
-  torch: boolean
+  torch: boolean;
 };
 
-export const setWebFlashlight = async (enabled: boolean, candidate = track) => {
+export const setWebFlashlight = async (
+  enabled: boolean,
+  candidate = track,
+) => {
   if (!candidate || candidate.readyState !== 'live') {
     return !enabled;
   }
@@ -177,9 +187,11 @@ export const releaseWebFlashlight = () => {
 
   current?.stop();
 
-  for (const streamTrack of opening?.stream?.getTracks() ?? []) {
-    if (streamTrack.readyState !== 'ended') {
-      streamTrack.stop();
+  const streamTracks = opening?.stream?.getTracks() ?? [];
+
+  for (const streamTrackCur of streamTracks) {
+    if (streamTrackCur.readyState !== 'ended') {
+      streamTrackCur.stop();
     }
   }
 };

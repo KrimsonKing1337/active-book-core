@@ -9,8 +9,11 @@ type FeedbackOptions = {
   signal?: AbortSignal;
 };
 
-export const usePulseFeedback = (setVisible: (visible: boolean) => void) => {
-  const current = useRef<(() => void) | null>(null);
+export type UsePulseFeedbackSetVisible = (visible: boolean) => void;
+type Current = (() => void) | null;
+
+export const usePulseFeedback = (setVisible: UsePulseFeedbackSetVisible) => {
+  const current = useRef<Current>(null);
   const target = useRef(setVisible);
 
   useLayoutEffect(() => {
@@ -33,6 +36,7 @@ export const usePulseFeedback = (setVisible: (visible: boolean) => void) => {
 
       const finish = () => {
         clearTimeout(timer);
+
         signal?.removeEventListener('abort', finish);
 
         if (current.current === finish) {
@@ -44,7 +48,9 @@ export const usePulseFeedback = (setVisible: (visible: boolean) => void) => {
       };
 
       current.current = finish;
+
       signal?.addEventListener('abort', finish, { once: true });
+
       target.current(true);
 
       if (duration && duration > 0) {
@@ -55,7 +61,9 @@ export const usePulseFeedback = (setVisible: (visible: boolean) => void) => {
     });
   }, [stop]);
 
-  useLayoutEffect(() => stop, [stop]);
+  useLayoutEffect(() => {
+    return stop;
+  }, [stop]);
 
   return { start, stop };
 };

@@ -1,16 +1,21 @@
 import type { HardwareEffect } from '@active-book/types';
 
-import { Flashlight } from '@components/ProxyHooks/Flashlight';
-import { Vibration } from '@components/ProxyHooks/Vibration';
+import { Flashlight, Vibration } from '@components/ProxyHooks';
 
-export const BookHardwareEffects = ({ effects }: {
+export type BookHardwareEffectsProps = {
   effects?: readonly HardwareEffect[]
-}) => {
-  return effects?.map((effect) => {
-    if (effect.type === 'vibration') {
-      return <Vibration key={effect.id} {...effect} />;
+};
+
+export const BookHardwareEffects = ({ effects = [] }: BookHardwareEffectsProps) => {
+  return effects.map((effectCur) => {
+    if (effectCur.type === 'vibration') {
+      return (
+        <Vibration key={effectCur.id} {...effectCur} />
+      );
     }
 
-    return <Flashlight key={effect.id} {...effect} />;
+    return (
+      <Flashlight key={effectCur.id} {...effectCur} />
+    );
   });
 };

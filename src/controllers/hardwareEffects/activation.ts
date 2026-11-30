@@ -1,12 +1,14 @@
 import type { HardwarePlayback, VibrationEffectOptions } from '@active-book/types';
 
+import { type Timer } from '@types';
+
 import type { store as appStore } from '@store';
 import { mainSelectors } from '@store/main';
 
 import { isEffectActive } from '@utils/effects/lifetime';
 
 import type { HardwareRegistry } from './context';
-import type { DevicePlay } from './device';
+import type { DevicePlay } from './hooks/useHardwareDevice';
 
 export type HardwareOutput = {
   play: (options: DevicePlay) => void | Promise<void>;
@@ -16,8 +18,10 @@ export type HardwareOutput = {
   stopSignal: () => AbortSignal;
 };
 
+type ActivationOptionsStore = Pick<typeof appStore, 'getState' | 'subscribe'>;
+
 type ActivationOptions = {
-  store: Pick<typeof appStore, 'getState' | 'subscribe'>;
+  store: ActivationOptionsStore;
   sessionId: string;
   id: string;
   readDescription: () => VibrationEffectOptions | undefined;
@@ -80,6 +84,7 @@ export const observeHardwareActivation = ({
     const isCurrent = () => {
       const state = store.getState();
       const { bookSessionId, visit } = state.main;
+
       const description = readDescription();
 
       if (active !== activation || bookSessionId !== sessionId || !description || !visit) {
@@ -114,6 +119,7 @@ export const observeHardwareActivation = ({
         }
       },
     };
+
     const activation = { visitId, controller };
 
     active = activation;
@@ -137,24 +143,33 @@ export const observeHardwareActivation = ({
       delay,
       isCurrent,
     } = options;
+
     const signal = output.stopSignal();
 
     if (document.hidden) {
       return;
     }
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: Timer;
+
     const deadline = presentedAt + delay;
 
     const cancel = () => {
       clearTimeout(timer);
+
       signal.removeEventListener('abort', cancel);
 
       if (scheduled === attempt) {
         scheduled = undefined;
       }
     };
-    const attempt = { cancel, allowPhysical: output.enabled() };
+
+    const allowPhysical = output.enabled();
+
+    const attempt = {
+      cancel,
+      allowPhysical,
+    };
 
     const run = () => {
       const remaining = Math.ceil(deadline - performance.now());
@@ -177,19 +192,23 @@ export const observeHardwareActivation = ({
     };
 
     scheduled = attempt;
+
     signal.addEventListener('abort', cancel, { once: true });
 
     const remaining = Math.max(0, Math.ceil(deadline - performance.now()));
+
     timer = setTimeout(run, Math.min(remaining, MAX_TIMER_DELAY));
   };
 
   const reconcile = () => {
     const state = store.getState();
     const { bookSessionId, visit } = state.main;
+
     const description = readDescription();
 
     if (bookSessionId !== sessionId || !visit || !description) {
       reset();
+
       targetVisitId = undefined;
 
       return;
@@ -200,6 +219,7 @@ export const observeHardwareActivation = ({
     }
 
     const page = mainSelectors.page(state);
+
     const inScope = isEffectActive(description.lifetime, page);
     const autoPlay = description.autoPlay ?? 'never';
     const replacesOnReveal = autoPlay === 'onPageEnter';
@@ -236,15 +256,18 @@ export const observeHardwareActivation = ({
     const { isCurrent } = activate(visit.id);
 
     if (reader && autoPlay !== 'never' && description.duration > 0) {
+      const delay = description.delay ?? 0;
+
       schedule({
         presentedAt,
-        delay: description.delay ?? 0,
+        delay,
         isCurrent,
       });
     }
   };
 
   const unsubscribe = store.subscribe(reconcile);
+
   reconcile();
 
   const dispose = () => {

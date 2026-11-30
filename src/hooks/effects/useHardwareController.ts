@@ -1,7 +1,4 @@
-import {
-  useContext,
-  useMemo,
-} from 'react';
+import { useContext, useMemo } from 'react';
 
 import type { HardwarePlayback } from '@active-book/types';
 

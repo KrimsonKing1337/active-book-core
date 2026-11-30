@@ -2,32 +2,17 @@ import { useCallback, useMemo } from 'react';
 
 import type { VibrationEffectOptions } from '@types';
 
-import { configSelectors } from '@store/config';
-import { mainSelectors } from '@store/main';
-
 import {
-  type DeviceDriver,
   type DevicePlay,
   useHardwareDevice,
-} from '@controllers/hardwareEffects/device';
-import { useHardwareActivation } from '@controllers/hardwareEffects/useHardwareActivation';
+  useHardwareActivation,
+} from '@controllers/hardwareEffects/hooks';
 
-import {
-  canUseVibration,
-  createVibrationClient,
-  getVibrationStopSignal,
-  startVibration,
-} from '@utils/effects/vibration';
+import { getDeviceDriver } from '@hooks/effects/vibration/utils';
 
 import { useVibrationPreview } from './useVibrationPreview';
 
-const driver: DeviceDriver = {
-  enabled: configSelectors.vibration,
-  available: (state) => mainSelectors.isVibrationAvailable(state) ?? canUseVibration(),
-  createClient: createVibrationClient,
-  start: (pulse, { duration = 0, canStart }) => startVibration(pulse, { duration, canStart }),
-  stopSignal: getVibrationStopSignal,
-};
+const driver = getDeviceDriver();
 
 export const useVibration = (options?: VibrationEffectOptions) => {
   const device = useHardwareDevice(driver);
@@ -65,7 +50,11 @@ export const useVibration = (options?: VibrationEffectOptions) => {
 
   const vibrationOn = useCallback((duration: number) => {
     cancelAutoplay();
-    play({ duration, isCurrent: () => true });
+
+    play({
+      duration,
+      isCurrent: () => true,
+    });
   }, [cancelAutoplay, play]);
 
   const vibrationOff = useCallback(() => {

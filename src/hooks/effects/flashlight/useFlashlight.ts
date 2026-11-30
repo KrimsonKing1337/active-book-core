@@ -14,11 +14,12 @@ import { configSelectors } from '@store/config';
 import {
   type DeviceDriver,
   type DevicePlay,
+
+  useHardwareActivation,
+  usePulseFeedback,
   useHardwareDevice,
   waitForPulseEnd,
-} from '@controllers/hardwareEffects/device';
-import { useHardwareActivation } from '@controllers/hardwareEffects/useHardwareActivation';
-import { usePulseFeedback } from '@controllers/hardwareEffects/usePulseFeedback';
+} from '@controllers/hardwareEffects/hooks';
 
 import type { FrameEffect } from '@hooks/effects/frame/@types';
 import { useFrameEffect, useFrameEffects } from '@hooks/effects/frame';
@@ -36,7 +37,9 @@ const driver: DeviceDriver = {
   stopSignal: getFlashlightStopSignal,
 };
 
-export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) => {
+export type UseFlashlightOptions = Partial<FlashlightEffectOptions>;
+
+export const useFlashlight = (options: UseFlashlightOptions = {}) => {
   const {
     id,
     lifetime,
@@ -46,11 +49,14 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
     withFrameShadow = false,
     speed = 150,
   } = options;
-  const device = useHardwareDevice(driver);
+
   const theme = useSelector(configSelectors.theme);
+
+  const device = useHardwareDevice(driver);
+  const { updateShadow } = useFrameEffects();
+
   const effectId = `flashlight-frame-${useId()}`;
   const shadowId = 'glow';
-  const { updateShadow } = useFrameEffects();
 
   let frame: FrameEffect | null = null;
   let color = '#9addf4';
@@ -85,6 +91,7 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
   }, [effectId, updateShadow]);
 
   const { start: startPreview, stop: stopPreview } = usePulseFeedback(setVisible);
+
   const previewEnabled = useRef(withFrameShadow);
 
   useLayoutEffect(() => {
@@ -110,12 +117,18 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
       }
     };
 
-    const preview = previewEnabled.current && startPreview({
-      duration,
-      signal: device.stopSignal(),
-    });
+    let preview: boolean | Promise<void> = false;
 
-    await Promise.all([playDevice(), preview]);
+    if (previewEnabled.current) {
+      preview = startPreview({
+        duration,
+        signal: device.stopSignal(),
+      });
+    }
+
+    const playDevicePromise = playDevice();
+
+    await Promise.all([playDevicePromise, preview]);
   }, [device, startPreview]);
 
   const stop = useCallback(() => {
@@ -149,7 +162,12 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
 
   const cancelAutoplay = useHardwareActivation(description, output);
 
-  const flashlightOn = useCallback((duration?: number, isCurrent: () => boolean = () => true) => {
+  type IsCurrent = () => boolean;
+
+  const flashlightOn = useCallback((
+    duration?: number,
+    isCurrent: IsCurrent = () => true,
+  ) => {
     cancelAutoplay();
 
     return play({ duration, isCurrent });

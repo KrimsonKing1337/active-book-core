@@ -1,11 +1,8 @@
-import {
-  useCallback,
-  useId,
-} from 'react';
+import { useCallback, useId } from 'react';
 
 import type { EffectLifetime } from '@active-book/types';
 
-import { usePulseFeedback } from '@controllers/hardwareEffects/usePulseFeedback';
+import { usePulseFeedback } from '@controllers/hardwareEffects/hooks/usePulseFeedback';
 
 import type { FrameEffect, FrameShadowItem } from '@hooks/effects/frame/@types';
 import { useFrameEffect, useFrameEffects } from '@hooks/effects/frame';

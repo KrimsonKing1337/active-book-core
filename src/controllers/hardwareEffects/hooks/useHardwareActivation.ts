@@ -5,7 +5,7 @@ import {
   useRef,
 } from 'react';
 
-import type { VibrationEffectOptions } from '@active-book/types';
+import type { VibrationEffectOptions } from '../../../../../active-book-types';
 
 import { useStore } from '@store';
 
@@ -13,17 +13,26 @@ import { BookPresentationContext } from '@hooks/pagePresentation/context';
 
 import { useAppMode } from '@components/App/AppModeContext';
 
-import { type HardwareOutput, observeHardwareActivation } from './activation';
-import { HardwareEffectsContext } from './context';
+import { type HardwareOutput, observeHardwareActivation } from '../activation';
+import { HardwareEffectsContext } from '../context';
 
-export const useHardwareActivation = (description: VibrationEffectOptions | undefined, output: HardwareOutput) => {
+type Observer = ReturnType<typeof observeHardwareActivation>;
+
+export const useHardwareActivation = (
+  description: VibrationEffectOptions | undefined,
+  output: HardwareOutput,
+) => {
   const store = useStore();
+
   const reader = useAppMode() === 'reader';
+
   const sessionId = useContext(BookPresentationContext);
   const registry = useContext(HardwareEffectsContext);
+
   const id = description?.id;
+
   const current = useRef(description);
-  const observer = useRef<ReturnType<typeof observeHardwareActivation>>(null);
+  const observer = useRef<Observer>(null);
 
   useLayoutEffect(() => {
     current.current = description;
@@ -35,15 +44,18 @@ export const useHardwareActivation = (description: VibrationEffectOptions | unde
       return;
     }
 
+    const readDescription = () => current.current;
+
     const activation = observeHardwareActivation({
       store,
       sessionId,
       id,
-      readDescription: () => current.current,
+      readDescription,
       output,
       registry,
       reader,
     });
+
     observer.current = activation;
 
     return () => {
@@ -59,5 +71,7 @@ export const useHardwareActivation = (description: VibrationEffectOptions | unde
     store,
   ]);
 
-  return useCallback(() => observer.current?.cancelAutoplay(), []);
+  return useCallback(() => {
+    return observer.current?.cancelAutoplay();
+  }, []);
 };

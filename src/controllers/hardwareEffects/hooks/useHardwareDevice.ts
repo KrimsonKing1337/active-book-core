@@ -1,10 +1,6 @@
-import {
-  useLayoutEffect,
-  useState,
-} from 'react';
+import { useLayoutEffect, useState } from 'react';
 
-import type { RootState } from '@store';
-import { useStore } from '@store';
+import { type RootState, useStore } from '@store';
 
 import type { DevicePulse } from '@utils/effects/deviceOwnership';
 
@@ -19,13 +15,15 @@ type Start = {
   canStart: () => boolean;
 };
 
+export type DeviceDriverCreateClient = () => {
+  prepare: () => DevicePulse;
+  stop: () => void;
+};
+
 export type DeviceDriver = {
   enabled: (state: RootState) => boolean;
   available?: (state: RootState) => boolean | null;
-  createClient: () => {
-    prepare: () => DevicePulse;
-    stop: () => void
-  };
+  createClient: DeviceDriverCreateClient;
   start: (pulse: DevicePulse, options: Start) => Promise<boolean>;
   stopSignal: () => AbortSignal;
 };
@@ -45,6 +43,7 @@ export const useHardwareDevice = (driver: DeviceDriver) => {
 
   const [device] = useState(() => {
     const client = driver.createClient();
+
     let pending: DevicePulse | undefined;
 
     const cancelPending = () => {
@@ -75,7 +74,9 @@ export const useHardwareDevice = (driver: DeviceDriver) => {
       }
 
       const pulse = client.prepare();
+
       pending = pulse;
+
       const started = await driver.start(pulse, { duration, canStart });
 
       if (pending === pulse) {
@@ -91,17 +92,20 @@ export const useHardwareDevice = (driver: DeviceDriver) => {
       return pulse;
     };
 
+    const enabled = () => driver.enabled(store.getState());
+
     return {
       cancelPending,
       play,
       stop,
       stopSignal: driver.stopSignal,
-      enabled: () => driver.enabled(store.getState()),
+      enabled,
     };
   });
 
   useLayoutEffect(() => {
     let enabled = device.enabled();
+
     const unsubscribe = store.subscribe(() => {
       const next = device.enabled();
 
@@ -114,6 +118,7 @@ export const useHardwareDevice = (driver: DeviceDriver) => {
 
     return () => {
       unsubscribe();
+
       device.stop();
     };
   }, [device, store]);

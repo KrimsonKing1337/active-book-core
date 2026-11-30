@@ -6,14 +6,14 @@ import { useVibration } from '@hooks/effects/vibration';
 import { Spoiler } from '@components/Spoiler';
 import { Toggle } from '@components/Toggle';
 
-
 import * as styles from './Vibration.module.scss';
 
 export const Vibration = () => {
   const dispatch = useDispatch();
 
-  const { vibrationOn } = useVibration();
   const enabled = useSelector(configSelectors.vibration);
+
+  const { vibrationOn } = useVibration();
 
   const toggleClickHandler = (value: boolean) => {
     dispatch(configActions.setVibration(value));

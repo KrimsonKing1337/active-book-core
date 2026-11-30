@@ -8,7 +8,6 @@ import { useFlashlight } from '@hooks/effects/flashlight';
 import { Spoiler } from '@components/Spoiler';
 import { Toggle } from '@components/Toggle';
 
-
 import * as styles from './Flashlight.module.scss';
 
 export const Flashlight = () => {

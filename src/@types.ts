@@ -6,8 +6,8 @@ import type { HowlWrapper } from '@utils/effects/audio/HowlWrapper';
 
 export type AppMode = 'reader' | 'editor';
 
-export type Timer = ReturnType<typeof setTimeout> | null;
-export type Interval = ReturnType<typeof setInterval> | null;
+export type Timer = ReturnType<typeof setTimeout> | undefined;
+export type Interval = ReturnType<typeof setInterval> | undefined;
 
 export type HowlInst = HowlWrapper | null;
 export type HowlInstances = Record<string, HowlInst>;

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { usePulseFeedback } from '../usePulseFeedback';
+import { usePulseFeedback } from '../hooks/usePulseFeedback';
 
 test('replacement feedback survives a stale timer and a stale global stop signal', () => {
   jest.useFakeTimers();
