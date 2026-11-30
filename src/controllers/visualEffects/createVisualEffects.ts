@@ -10,6 +10,8 @@ import type {
 
 import { builtinVisualDefinitions } from './definitions';
 import { createEffectRuns } from './runs';
+import { createVisualPlaybackLifecycle } from './playback';
+
 import {
   copyVisualData,
   createVisualControllers,
@@ -27,10 +29,11 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
   const listeners = new Set<() => void>();
 
   let snapshot: readonly VisualEffectRegistration[] = Object.freeze([]);
+  const runs = createEffectRuns();
+
   let nextGeneration = 0;
   let hasHost = false;
   let destroyed = false;
-  const runs = createEffectRuns();
 
   const assertOpen = () => {
     if (destroyed) {
@@ -74,16 +77,22 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
   const remove = (id: string) => {
     if (registrations.delete(id)) {
       runs.forget(id);
-
+      playback.forget(id);
       controllers.invalidate(id);
-
       generations.delete(id);
 
       publish();
     }
   };
 
-  const controllers = createVisualControllers({ remove });
+  const beforeCommand = (id: string) => playback.cancel(id);
+
+  const controllers = createVisualControllers({
+    remove,
+    beforeCommand,
+  });
+
+  const playback = createVisualPlaybackLifecycle(controllers.readPlayback);
 
   const register = (registration: VisualEffectRegistration) => {
     assertOpen();
@@ -127,8 +136,8 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
     const effect = Object.freeze({
       ...previous.effect,
       ...copiedChanges.effect,
-      id,
       definitionId: previous.effect.definitionId,
+      id,
     });
 
     const lifetime = copiedChanges.lifetime ?? previous.lifetime;
@@ -189,8 +198,8 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
 
     const hasChangedSize = next.size !== implementations.size;
 
-    const hasChangedDefinitions = [...next].some(([id, definition]) => {
-      return implementations.get(id) !== definition;
+    const hasChangedDefinitions = [...next].some(([idCur, definitionCur]) => {
+      return implementations.get(idCur) !== definitionCur;
     });
 
     const changed = hasChangedSize || hasChangedDefinitions;
@@ -207,8 +216,8 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
 
     implementations.clear();
 
-    next.forEach((definition, id) => {
-      implementations.set(id, definition);
+    next.forEach((definitionCur, idCur) => {
+      implementations.set(idCur, definitionCur);
     });
 
     publish();
@@ -225,6 +234,7 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
     implementations.clear();
     generations.clear();
     controllers.clear();
+    playback.clear();
     publish();
     listeners.clear();
   };
@@ -277,9 +287,11 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
       hasHost = false;
 
       controllers.clear();
+
       queueMicrotask(() => {
         if (!hasHost) {
           runs.cancelAll();
+          playback.clear();
         }
       });
     };
@@ -301,6 +313,9 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
     getPageCount,
     connectHost,
     attachController: controllers.attach,
+    prepareVisit: playback.prepare,
+    present: playback.present,
+    tryAutoplay: playback.start,
     getController: controllers.get,
   };
 };

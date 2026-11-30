@@ -29,6 +29,7 @@ export const browserTests = [
   'storyRoot/storyRoot.browser.test.js',
   'visualPlacement/visualPlacement.browser.test.js',
   'visualLifecycle/visualLifecycle.browser.test.js',
+  'visualPlayback/visualPlayback.browser.test.js',
   'unifiedVisualEffects/unifiedVisualEffects.browser.test.js',
   'visualPlayground/visualPlayground.browser.test.js',
   'visualPlayground/persistentStory.browser.test.js',

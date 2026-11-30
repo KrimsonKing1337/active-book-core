@@ -1,4 +1,8 @@
-import { useContext, useLayoutEffect } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+} from 'react';
 
 import { storeContext } from '@store';
 
@@ -6,6 +10,8 @@ import type { PreparePageResource } from './registerPageResource';
 
 import { usePageVisit } from './context';
 import { registerPageResource } from './registerPageResource';
+
+export const PageResourceEnabledContext = createContext(true);
 
 export type { SettlePageResource } from './registerPageResource';
 
@@ -16,15 +22,18 @@ export type { SettlePageResource } from './registerPageResource';
  */
 export const usePageResource = (prepare: PreparePageResource | null) => {
   const store = useContext(storeContext)?.store;
+  const enabled = useContext(PageResourceEnabledContext);
+
   const visitId = usePageVisit()?.id;
 
   useLayoutEffect(() => {
-    if (!store || !prepare) {
+    if (!enabled || !store || !prepare) {
       return;
     }
 
     return registerPageResource(store, { visitId, prepare });
   }, [
+    enabled,
     store,
     visitId,
     prepare,

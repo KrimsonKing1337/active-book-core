@@ -10,9 +10,10 @@ import * as styles from './Caramelldansen.module.scss';
 
 type CaramelldansenProps = {
   options: FrameShadowItem;
+  controlled?: boolean;
 };
 
-export const Caramelldansen = ({ options }: CaramelldansenProps) => {
+export const Caramelldansen = ({ options, controlled }: CaramelldansenProps) => {
   const shadowRef = useRef<HTMLDivElement>(null);
 
   useColorCarameldansen(shadowRef);
@@ -21,6 +22,7 @@ export const Caramelldansen = ({ options }: CaramelldansenProps) => {
     <FrameShadow
       elementRef={shadowRef}
       options={options}
+      controlled={controlled}
       className={styles.Caramelldansen}
     />
   );

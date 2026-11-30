@@ -43,7 +43,8 @@ export const playDemoCycle = async ({
     const run = session.runs.read(effect.id);
 
     if (!run) {
-      throw new Error(`Effect did not start: ${effect.id}`);
+      // Static renderers implement playback with no-ops and do not create a run.
+      return [];
     }
 
     return [run];

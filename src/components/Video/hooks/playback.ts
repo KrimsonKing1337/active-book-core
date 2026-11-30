@@ -1,6 +1,5 @@
-import type { RefObject } from 'react';
-
 import {
+  type RefObject,
   useContext,
   useLayoutEffect,
   useRef,
@@ -30,19 +29,23 @@ type PlaybackOptions = {
   src: string;
   autoPlay: boolean;
   preserveTime: boolean;
+  externallyControlled: boolean;
 };
 
-export const useVideoPlayback = (ref: RefObject<HTMLVideoElement | null>, options: PlaybackOptions) => {
+type Ref = RefObject<HTMLVideoElement | null>;
+
+export const useVideoPlayback = (ref: Ref, options: PlaybackOptions) => {
   const {
     id,
     src,
     autoPlay,
     preserveTime,
+    externallyControlled,
   } = options;
 
   const dialog = useContext(VideoPlaybackContext);
-  const isInCarousel = useContext(CarouselSlideActiveContext) !== undefined;
   const bookSession = useContext(BookPresentationContext);
+  const isInCarousel = useContext(CarouselSlideActiveContext) !== undefined;
 
   const isSlideActive = useCarouselSlideActive();
   const canStart = useCanStartPageEffects();
@@ -56,7 +59,7 @@ export const useVideoPlayback = (ref: RefObject<HTMLVideoElement | null>, option
   useLayoutEffect(() => {
     const element = ref.current;
 
-    if (!element) {
+    if (!element || externallyControlled) {
       return;
     }
 
@@ -102,28 +105,31 @@ export const useVideoPlayback = (ref: RefObject<HTMLVideoElement | null>, option
     ref,
     id,
     src,
+    externallyControlled,
   ]);
 
   useLayoutEffect(() => {
     const playback = playbackRef.current;
 
-    if (playback) {
-      const canStartPlayback = canStart();
-      const isReadyToStart = presented && canStartPlayback;
-      const canActivatePlayback = playback.initialized || isReadyToStart;
-      const isPlaybackActive = isSlideActive && canActivatePlayback;
-      const canAutoPlay = managed || bookSession !== null;
-      const shouldAutoPlay = autoPlay && canAutoPlay;
-      const shouldResetOnDispose = dialog !== null || !preserveTime;
-
-      updateVideoPlayback(playback, {
-        active: isPlaybackActive,
-        managed,
-        autoPlay: shouldAutoPlay,
-        resetOnDispose: shouldResetOnDispose,
-        isCurrentWindow: dialog?.isCurrentWindow,
-      });
+    if (!playback || externallyControlled) {
+      return;
     }
+
+    const canStartPlayback = canStart();
+    const isReadyToStart = presented && canStartPlayback;
+    const canActivatePlayback = playback.initialized || isReadyToStart;
+    const isPlaybackActive = isSlideActive && canActivatePlayback;
+    const canAutoPlay = managed || bookSession !== null;
+    const shouldAutoPlay = autoPlay && canAutoPlay;
+    const shouldResetOnDispose = dialog !== null || !preserveTime;
+
+    updateVideoPlayback(playback, {
+      active: isPlaybackActive,
+      managed,
+      autoPlay: shouldAutoPlay,
+      resetOnDispose: shouldResetOnDispose,
+      isCurrentWindow: dialog?.isCurrentWindow,
+    });
   }, [
     ref,
     id,
@@ -136,6 +142,7 @@ export const useVideoPlayback = (ref: RefObject<HTMLVideoElement | null>, option
     preserveTime,
     dialog,
     canStart,
+    externallyControlled,
   ]);
 
   return managed;

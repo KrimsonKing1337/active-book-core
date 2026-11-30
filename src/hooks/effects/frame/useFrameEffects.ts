@@ -21,6 +21,25 @@ const emptySnapshot: readonly VisualEffectRegistration[] = [];
 const getEmptySnapshot = () => emptySnapshot;
 const subscribeEmpty = () => () => {};
 
+export type UpdateShadowOptions = {
+  effectId: string;
+  shadowId: string;
+  changes: Partial<FrameShadowItem>;
+};
+
+export type UpdateTextOptions = {
+  effectId: string;
+  textId: string;
+  changes: Partial<FrameTextItem>;
+};
+
+type UpdateItemOptions = {
+  effectId: string;
+  itemId: string;
+  kind: 'shadow' | 'text';
+  changes: Partial<FrameShadowItem> | Partial<FrameTextItem>;
+};
+
 export const useFrameEffects = () => {
   const session = useContext(VisualEffectsContext);
 
@@ -55,19 +74,12 @@ export const useFrameEffects = () => {
     return result;
   }, [registrations]);
 
-  type Update = {
-    effectId: string;
-    itemId: string;
-    kind: 'shadow' | 'text';
-    changes: Partial<FrameShadowItem> | Partial<FrameTextItem>;
-  };
-
   const updateItem = useCallback(({
     changes,
     effectId,
     itemId,
     kind,
-  }: Update) => {
+  }: UpdateItemOptions) => {
     if (!session) {
       return;
     }
@@ -131,7 +143,11 @@ export const useFrameEffects = () => {
     session.update(effectId, { effect });
   }, [session]);
 
-  const updateShadow = useCallback((effectId: string, shadowId: string, changes: Partial<FrameShadowItem>) => {
+  const updateShadow = useCallback(({
+    effectId,
+    shadowId,
+    changes,
+  }: UpdateShadowOptions) => {
     updateItem({
       effectId,
       itemId: shadowId,
@@ -140,7 +156,11 @@ export const useFrameEffects = () => {
     });
   }, [updateItem]);
 
-  const updateText = useCallback((effectId: string, textId: string, changes: Partial<FrameTextItem>) => {
+  const updateText = useCallback(({
+    effectId,
+    textId,
+    changes,
+  }: UpdateTextOptions) => {
     updateItem({
       effectId,
       itemId: textId,

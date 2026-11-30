@@ -44,7 +44,11 @@ export const useVibrationPreview = () => {
   useFrameEffect(effect);
 
   const setHidden = useCallback((hidden: boolean) => {
-    updateShadow(effectId, shadowId, { hidden });
+    updateShadow({
+      effectId,
+      shadowId,
+      changes: { hidden },
+    });
   }, [updateShadow, effectId]);
 
   const stop = useCallback(() => {

@@ -13,12 +13,15 @@ import * as styles from '../../BackgroundEffects.module.scss';
 
 type BackgroundParams = JsonObject & Omit<BackgroundEffect, 'id'>;
 
-export type BackgroundRendererProps = PropsWithChildren & VisualRendererProps;
+export type BackgroundRendererProps = PropsWithChildren & Omit<VisualRendererProps, 'ref'> & {
+  ref?: VisualRendererProps['ref'];
+};
 
 export const BackgroundRenderer = ({
   id,
   params,
   children,
+  ref,
 }: BackgroundRendererProps) => {
   const options = params as BackgroundParams;
 
@@ -65,7 +68,8 @@ export const BackgroundRenderer = ({
           src={video.src}
           className={styles.Media}
           style={video.style}
-          autoPlay={video.autoPlay ?? true}
+          autoPlay={false}
+          playbackRef={ref}
           loop={video.loop ?? true}
           muted={video.muted ?? true}
           relativeVolume={videoRelativeVolume}

@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
 
+import type { EffectAutoPlay } from '@active-book/types';
+
 export type FrameSide = 'top' | 'right' | 'bottom' | 'left';
 
 // The overlay layer is reserved for system feedback and is not author-editable.
@@ -59,6 +61,7 @@ export type FrameTextItem = FrameElementLayout & {
 };
 
 export type FrameEffect = {
+  autoPlay?: EffectAutoPlay;
   order?: number;
   id: string;
   kind: 'shadow' | 'text' | 'component';

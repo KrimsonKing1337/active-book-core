@@ -1,7 +1,12 @@
-import { StrictMode, use } from 'react';
+import {
+  StrictMode,
+  use,
+  useRef,
+} from 'react';
+
 import { createRoot } from 'react-dom/client';
 
-import type { VisualEffectRegistration } from '@active-book/types';
+import type { VisualEffectRegistration, VisualRendererProps } from '@active-book/types';
 
 import { AppWrapper, DotLottieReact, Img, Video } from '@components';
 import { StoreProvider, store } from '@store';
@@ -11,6 +16,8 @@ import { initialState as defaultConfig } from '@store/config/slice';
 import '@active-book/common/styles';
 import '../../src/styles/styles.scss';
 import './presentation.scss';
+
+import { useFixtureCssPlayback } from '../fixtureCssPlayback';
 
 localStorage.setItem('presentation-test', JSON.stringify({ config: { ...defaultConfig, welcomeTour: false } }));
 
@@ -77,7 +84,12 @@ const AsyncPrimary = () => {
   );
 };
 
-const RenderEffect = () => <div data-testid="animated-effect" className="presentation-animation" />;
+const RenderEffect = ({ ref }: VisualRendererProps) => {
+  const element = useRef<HTMLDivElement>(null);
+  useFixtureCssPlayback(ref, element);
+
+  return <div ref={element} data-testid="animated-effect" className="presentation-animation" />;
+};
 
 const registrations: VisualEffectRegistration[] = [{
   effect: {

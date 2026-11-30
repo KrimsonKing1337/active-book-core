@@ -2,3 +2,11 @@
   position: absolute;
   inset: 0;
 }
+
+.EffectWrapper[data-frame-playback="stopped"] [data-frame-animation] {
+  animation-name: none;
+}
+
+.EffectWrapper[data-frame-playback="paused"] [data-frame-animation] {
+  animation-play-state: paused;
+}

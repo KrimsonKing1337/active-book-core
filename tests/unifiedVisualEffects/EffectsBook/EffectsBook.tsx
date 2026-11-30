@@ -1,6 +1,14 @@
-import { useRef, useState } from 'react';
+import {
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 
-import type { VisualEffectDefinition, VisualEffectRegistration } from '@active-book/types';
+import type {
+  VisualEffectDefinition,
+  VisualEffectRegistration,
+  VisualRendererProps,
+} from '@active-book/types';
 
 import { createBuiltinRegistration } from '../../../src/controllers/visualEffects/utils/declarations';
 import { BackgroundRenderer } from '../../../src/components/BackgroundEffects/components/BackgroundRenderer';
@@ -14,13 +22,16 @@ import { metrics, VisualCounter } from '../VisualCounter';
 
 const query = new URLSearchParams(location.search);
 const compatibility = query.has('compat');
-const ranges = [{
-  from: 1,
-  to: 2,
-}, {
-  from: 4,
-  to: 4,
-}];
+const ranges = [
+  {
+    from: 1,
+    to: 2,
+  },
+  {
+    from: 4,
+    to: 4,
+  },
+];
 const declarations = compatibility ? [] : [
   {
     id: 'range-background',
@@ -48,10 +59,10 @@ const declarations = compatibility ? [] : [
     range: ranges,
     options: {
       kind: 'video' as const,
+      autoPlay: 'onRangeEnter' as const,
       video: {
         id: 'range-movie',
         src: '/tests/unifiedVisualEffects/movie.webm',
-        autoPlay: true,
       },
     },
   },
@@ -63,12 +74,17 @@ const declarations = compatibility ? [] : [
       kind: 'component' as const,
     },
   },
-  ...(['pulse', 'police', 'caramel'] as const).map((preset) => ({
+  ...([
+    'pulse',
+    'police',
+    'caramel',
+  ] as const).map((preset) => ({
     id: `range-${preset}`,
     type: 'frame' as const,
     range: ranges,
     options: {
       kind: 'shadow' as const,
+      autoPlay: 'onRangeEnter' as const,
       shadow: {
         id: preset,
         sides: ['left', 'right'] as ('left' | 'right')[],
@@ -82,24 +98,41 @@ const declarations = compatibility ? [] : [
   })),
 ];
 
+const useStaticPlayback = (ref: VisualRendererProps['ref']) => {
+  useImperativeHandle(ref, () => ({
+    play: () => {},
+    pause: () => {},
+    stop: () => {},
+  }), []);
+};
+const CustomBackground = ({ ref, ...props }: VisualRendererProps) => {
+  useStaticPlayback(ref);
+
+  return (
+    <BackgroundRenderer {...props}>
+      <VisualCounter label="range-background-state" />
+    </BackgroundRenderer>
+  );
+};
+const CustomFrame = ({ ref, ...props }: VisualRendererProps) => {
+  useStaticPlayback(ref);
+
+  return (
+    <FrameRenderer {...props}>
+      <VisualCounter label="range-frame-state" />
+    </FrameRenderer>
+  );
+};
 const definitions: VisualEffectDefinition[] = [
   {
     id: 'custom.background',
     defaultParams: {},
-    Renderer: (props) => (
-      <BackgroundRenderer {...props}>
-        <VisualCounter label="range-background-state" />
-      </BackgroundRenderer>
-    ),
+    Renderer: CustomBackground,
   },
   {
     id: 'custom.frame',
     defaultParams: {},
-    Renderer: (props) => (
-      <FrameRenderer {...props}>
-        <VisualCounter label="range-frame-state" />
-      </FrameRenderer>
-    ),
+    Renderer: CustomFrame,
   },
 ];
 const registrations: VisualEffectRegistration[] = declarations.map((cur) => {
