@@ -1,0 +1,122 @@
+import {
+  useLayoutEffect,
+  useState,
+} from 'react';
+
+import type { RootState } from '@store';
+import { useStore } from '@store';
+
+import type { DevicePulse } from '@utils/effects/deviceOwnership';
+
+export type DevicePlay = {
+  duration?: number;
+  isCurrent: () => boolean;
+  allowPhysical?: boolean;
+};
+
+type Start = {
+  duration: number | undefined;
+  canStart: () => boolean;
+};
+
+export type DeviceDriver = {
+  enabled: (state: RootState) => boolean;
+  available?: (state: RootState) => boolean | null;
+  createClient: () => {
+    prepare: () => DevicePulse;
+    stop: () => void
+  };
+  start: (pulse: DevicePulse, options: Start) => Promise<boolean>;
+  stopSignal: () => AbortSignal;
+};
+
+export const waitForPulseEnd = (pulse: DevicePulse) => {
+  if (pulse.signal.aborted) {
+    return Promise.resolve();
+  }
+
+  return new Promise<void>((resolve) => {
+    pulse.signal.addEventListener('abort', () => resolve(), { once: true });
+  });
+};
+
+export const useHardwareDevice = (driver: DeviceDriver) => {
+  const store = useStore();
+
+  const [device] = useState(() => {
+    const client = driver.createClient();
+    let pending: DevicePulse | undefined;
+
+    const cancelPending = () => {
+      pending?.stop();
+      pending = undefined;
+    };
+
+    const stop = () => {
+      cancelPending();
+      client.stop();
+    };
+
+    const play = async ({
+      duration,
+      isCurrent,
+      allowPhysical = true,
+    }: DevicePlay) => {
+      const canStart = () => {
+        const state = store.getState();
+        const enabled = driver.enabled(state);
+        const available = driver.available?.(state) ?? true;
+
+        return allowPhysical && enabled && available && !document.hidden && isCurrent();
+      };
+
+      if (!canStart()) {
+        return;
+      }
+
+      const pulse = client.prepare();
+      pending = pulse;
+      const started = await driver.start(pulse, { duration, canStart });
+
+      if (pending === pulse) {
+        pending = undefined;
+      }
+
+      if (!started) {
+        pulse.stop();
+
+        return;
+      }
+
+      return pulse;
+    };
+
+    return {
+      cancelPending,
+      play,
+      stop,
+      stopSignal: driver.stopSignal,
+      enabled: () => driver.enabled(store.getState()),
+    };
+  });
+
+  useLayoutEffect(() => {
+    let enabled = device.enabled();
+    const unsubscribe = store.subscribe(() => {
+      const next = device.enabled();
+
+      if (enabled && !next) {
+        device.stop();
+      }
+
+      enabled = next;
+    });
+
+    return () => {
+      unsubscribe();
+      device.stop();
+    };
+  }, [device, store]);
+
+  return device;
+};

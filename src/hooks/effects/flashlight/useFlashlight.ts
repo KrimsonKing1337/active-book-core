@@ -1,260 +1,164 @@
 import {
   useCallback,
-  useEffect,
   useId,
+  useLayoutEffect,
+  useMemo,
   useRef,
-  useState,
 } from 'react';
 
 import type { FlashlightEffectOptions } from '@types';
 
 import { useSelector } from '@store';
-
 import { configSelectors } from '@store/config';
-import { mainSelectors } from '@store/main';
 
-import { useCanStartPageEffects, usePagePresented } from '@hooks/pagePresentation/context';
+import {
+  type DeviceDriver,
+  type DevicePlay,
+  useHardwareDevice,
+  waitForPulseEnd,
+} from '@controllers/hardwareEffects/device';
+import { useHardwareActivation } from '@controllers/hardwareEffects/useHardwareActivation';
+import { usePulseFeedback } from '@controllers/hardwareEffects/usePulseFeedback';
 
-import type {
-  FrameAnimation,
-  FrameEffect,
-  FrameShadowItem,
-} from '@hooks/effects/frame/@types';
+import type { FrameEffect } from '@hooks/effects/frame/@types';
+import { useFrameEffect, useFrameEffects } from '@hooks/effects/frame';
 
-import { useFrameEffect } from '@hooks/effects/frame/useFrameEffect';
-import { useFrameEffects } from '@hooks/effects/frame/useFrameEffects';
+import {
+  createFlashlightClient,
+  getFlashlightStopSignal,
+  startFlashlight,
+} from '@utils/effects/flashlight';
 
-import type { DevicePulse } from '@utils/effects/deviceOwnership';
-
-import { createFlashlightClient, startFlashlight } from '@utils/effects/flashlight';
-
-type FlashlightRun = {
-  pulse: DevicePulse;
-  duration: number | undefined;
-  isCurrent: () => boolean;
+const driver: DeviceDriver = {
+  enabled: configSelectors.flashlight,
+  createClient: createFlashlightClient,
+  start: startFlashlight,
+  stopSignal: getFlashlightStopSignal,
 };
 
 export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) => {
-  const canStart = useCanStartPageEffects();
-  const presented = usePagePresented();
-
-  const currentPage = useSelector(mainSelectors.page);
-  const flashlightEnabled = useSelector(configSelectors.flashlight);
-  const theme = useSelector(configSelectors.theme);
-
   const {
     id,
-    page,
-    duration = 0,
-    delay = 0,
-    playOnLoad = false,
+    lifetime,
+    duration,
+    delay,
+    autoPlay,
     withFrameShadow = false,
     speed = 150,
   } = options;
-
-  const color = theme === 'dark' ? '#fff' : '#9addf4';
-
-  const generatedId = useId();
-  const shadowEffectId = `flashlight-frame-${generatedId}`;
+  const device = useHardwareDevice(driver);
+  const theme = useSelector(configSelectors.theme);
+  const effectId = `flashlight-frame-${useId()}`;
   const shadowId = 'glow';
+  const { updateShadow } = useFrameEffects();
 
-  const shadowStyle = { color };
+  let frame: FrameEffect | null = null;
+  let color = '#9addf4';
 
-  const shadowAnimation: FrameAnimation = {
-    preset: 'pulse',
-    duration: speed,
-  };
-
-  const shadow: FrameShadowItem = {
-    id: shadowId,
-    sides: ['left', 'right'],
-    style: shadowStyle,
-    hidden: true,
-    animation: shadowAnimation,
-  };
-
-  let shadowEffect: FrameEffect | null = null;
+  if (theme === 'dark') {
+    color = '#fff';
+  }
 
   if (withFrameShadow) {
-    shadowEffect = {
-      id: shadowEffectId,
+    frame = {
+      id: effectId,
       kind: 'shadow',
       layer: 'overlay',
-      shadow,
+      shadow: {
+        id: shadowId,
+        sides: ['left', 'right'],
+        style: { color },
+        hidden: true,
+        animation: { preset: 'pulse', duration: speed },
+      },
     };
   }
 
-  useFrameEffect(shadowEffect);
+  useFrameEffect(frame, lifetime);
 
-  const { updateShadow } = useFrameEffects();
+  const setVisible = useCallback((visible: boolean) => {
+    updateShadow({
+      effectId,
+      shadowId,
+      changes: { hidden: !visible },
+    });
+  }, [effectId, updateShadow]);
 
-  const [hardware] = useState(createFlashlightClient);
+  const { start: startPreview, stop: stopPreview } = usePulseFeedback(setVisible);
+  const previewEnabled = useRef(withFrameShadow);
 
-  const finishPreview = useRef<(() => void) | null>(null);
-
-  const off = hardware.stop;
-
-  const play = useCallback(async ({
-    pulse,
-    duration,
-    isCurrent,
-  }: FlashlightRun) => {
-    const canPlay = () => {
-      const hasCurrentVisit = isCurrent();
-
-      return !pulse.signal.aborted && !document.hidden && hasCurrentVisit;
-    };
-
-    const isEffectEnabled = flashlightEnabled || withFrameShadow;
-    const canStartPulse = canPlay();
-
-    if (!isEffectEnabled || !canStartPulse) {
-      pulse.stop();
-
-      return;
-    }
-
-    const playHardware = async () => {
-      const started = await startFlashlight(pulse, { duration, canStart: canPlay });
-
-      const durationIsValid = duration && duration > 0;
-
-      if (started && durationIsValid && !pulse.signal.aborted) {
-        await new Promise<void>((resolve) => {
-          pulse.signal.addEventListener('abort', () => resolve(), { once: true });
-        });
-      }
-    };
-
-    let hardwarePlayback: Promise<void> | undefined;
-
-    if (flashlightEnabled) {
-      hardwarePlayback = playHardware();
-    }
+  useLayoutEffect(() => {
+    previewEnabled.current = withFrameShadow;
 
     if (!withFrameShadow) {
-      await hardwarePlayback;
+      stopPreview();
+    }
+  }, [stopPreview, withFrameShadow]);
 
+  const play = useCallback(async (input: DevicePlay) => {
+    const { duration, isCurrent } = input;
+
+    if (document.hidden || !isCurrent()) {
       return;
     }
 
-    // Frame feedback is available even while the physical device is asking for permission.
-    finishPreview.current?.();
+    const playDevice = async () => {
+      const pulse = await device.play(input);
 
-    updateShadow({
-      effectId: shadowEffectId,
-      shadowId,
-      changes: { hidden: false },
-    });
-
-    const framePlayback = new Promise<void>((resolve) => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-
-      const finish = () => {
-        clearTimeout(timer);
-        pulse.signal.removeEventListener('abort', finish);
-        finishPreview.current = null;
-
-        updateShadow({
-          effectId: shadowEffectId,
-          shadowId,
-          changes: { hidden: true },
-        });
-
-        resolve();
-      };
-
-      finishPreview.current = finish;
-
-      pulse.signal.addEventListener('abort', finish, { once: true });
-
-      if (duration && duration > 0) {
-        timer = setTimeout(finish, duration);
-      } else {
-        resolve();
+      if (pulse && duration && duration > 0) {
+        await waitForPulseEnd(pulse);
       }
-    });
+    };
 
-    await Promise.all([hardwarePlayback, framePlayback]);
-  }, [
-    flashlightEnabled,
-    withFrameShadow,
-    updateShadow,
-    shadowEffectId,
-  ]);
-
-  const on = useCallback((duration?: number, isCurrent: () => boolean = () => true) => {
-    const pulse = hardware.prepare();
-
-    return play({
-      pulse,
+    const preview = previewEnabled.current && startPreview({
       duration,
-      isCurrent,
+      signal: device.stopSignal(),
     });
-  }, [hardware, play]);
 
-  // Preserve the original imperative hook's behavior on unmount.
-  useEffect(() => {
-    return () => {
-      off();
-    };
-  }, [off]);
+    await Promise.all([playDevice(), preview]);
+  }, [device, startPreview]);
 
-  useEffect(() => {
-    if (!presented) {
-      return;
-    }
+  const stop = useCallback(() => {
+    device.stop();
+    stopPreview();
+  }, [device, stopPreview]);
 
-    const canStartPlayback = canStart();
-
-    if (!canStartPlayback) {
-      return;
-    }
-
-    if (!id || page !== currentPage) {
-      return;
-    }
-
-    if (!playOnLoad || duration <= 0) {
-      return;
-    }
-
-    // A visual frameShadow imitation is allowed even without a physical torch.
-    if (!flashlightEnabled && !withFrameShadow) {
-      return;
-    }
-
-    const pulse = hardware.prepare();
-
-    const timer = setTimeout(() => {
-      void play({
-        pulse,
-        duration,
-        isCurrent: canStart,
-      });
-    }, delay);
-
-    return () => {
-      clearTimeout(timer);
-      pulse.stop();
-    };
-  }, [
-    currentPage,
-    presented,
-    canStart,
-    flashlightEnabled,
-    id,
-    page,
-    duration,
-    delay,
-    playOnLoad,
-    withFrameShadow,
-    hardware,
+  const output = useMemo(() => ({
     play,
+    stop,
+    cancelPending: device.cancelPending,
+    enabled: device.enabled,
+    stopSignal: device.stopSignal,
+  }), [
+    device,
+    play,
+    stop,
   ]);
 
-  return {
-    flashlightOff: off,
-    flashlightOn: on,
-  };
+  let description: FlashlightEffectOptions | undefined;
+
+  if (id && lifetime && duration !== undefined) {
+    description = {
+      id,
+      lifetime,
+      duration,
+      delay,
+      autoPlay,
+    };
+  }
+
+  const cancelAutoplay = useHardwareActivation(description, output);
+
+  const flashlightOn = useCallback((duration?: number, isCurrent: () => boolean = () => true) => {
+    cancelAutoplay();
+
+    return play({ duration, isCurrent });
+  }, [cancelAutoplay, play]);
+
+  const flashlightOff = useCallback(() => {
+    cancelAutoplay();
+    stop();
+  }, [cancelAutoplay, stop]);
+
+  return { flashlightOff, flashlightOn };
 };

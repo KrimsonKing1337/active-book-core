@@ -18,6 +18,7 @@ import { mainActions } from '@store/main';
 import { createVisualEffects, VisualEffectsContext } from '@controllers/visualEffects';
 import { BookAudio } from '@controllers/bookAudio/BookAudio';
 import { BookAudioContext } from '@controllers/bookAudio/context';
+import { HardwareEffectsContext, type HardwareRegistry } from '@controllers/hardwareEffects/context';
 
 import { BookPresentationContext } from '@hooks/pagePresentation/context';
 
@@ -30,6 +31,8 @@ import type { AppWrapperProps } from '../../@types';
 
 import { AppContent } from '../AppContent';
 
+import { BookHardwareEffects } from './BookHardwareEffects';
+
 export type BookSessionProps = PropsWithChildren<AppWrapperProps>;
 
 const noAudio: readonly AudioEffect<number>[] = [];
@@ -40,6 +43,7 @@ export const BookSession = (props: BookSessionProps) => {
   const windowSessionId = useStoryWindowSession();
 
   const [sessionId] = useState(nanoid);
+  const [hardware] = useState<HardwareRegistry>(() => new Map());
   const [audio] = useState(() => new BookAudio(sessionId));
 
   const isReader = useAppMode() === 'reader';
@@ -125,7 +129,10 @@ export const BookSession = (props: BookSessionProps) => {
         <StoryRegionsProvider>
           <BookPresentationContext value={sessionId}>
             <BookAudioContext value={audio}>
-              <AppContent {...props} visualEffects={session} />
+              <HardwareEffectsContext value={hardware}>
+                <BookHardwareEffects effects={props.hardwareEffects} />
+                <AppContent {...props} visualEffects={session} />
+              </HardwareEffectsContext>
             </BookAudioContext>
           </BookPresentationContext>
         </StoryRegionsProvider>

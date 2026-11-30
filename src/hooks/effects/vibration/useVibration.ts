@@ -1,163 +1,77 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from 'react';
+import { useCallback, useMemo } from 'react';
 
 import type { VibrationEffectOptions } from '@types';
-
-import { useSelector } from '@store';
 
 import { configSelectors } from '@store/config';
 import { mainSelectors } from '@store/main';
 
-import { useCanStartPageEffects, usePagePresented } from '@hooks/pagePresentation/context';
+import {
+  type DeviceDriver,
+  type DevicePlay,
+  useHardwareDevice,
+} from '@controllers/hardwareEffects/device';
+import { useHardwareActivation } from '@controllers/hardwareEffects/useHardwareActivation';
 
-import { useAppMode } from '@components/App/AppModeContext';
-
-import type { DevicePulse } from '@utils/effects/deviceOwnership';
-
-import { createVibrationClient, startVibration } from '@utils/effects/vibration';
+import {
+  canUseVibration,
+  createVibrationClient,
+  getVibrationStopSignal,
+  startVibration,
+} from '@utils/effects/vibration';
 
 import { useVibrationPreview } from './useVibrationPreview';
 
-export type UseVibrationPlayOptions = {
-  duration: number;
-  isCurrent: () => boolean;
+const driver: DeviceDriver = {
+  enabled: configSelectors.vibration,
+  available: (state) => mainSelectors.isVibrationAvailable(state) ?? canUseVibration(),
+  createClient: createVibrationClient,
+  start: (pulse, { duration = 0, canStart }) => startVibration(pulse, { duration, canStart }),
+  stopSignal: getVibrationStopSignal,
 };
 
 export const useVibration = (options?: VibrationEffectOptions) => {
-  const appMode = useAppMode();
-  const canStart = useCanStartPageEffects();
-  const presented = usePagePresented();
-  const { start: startPreview, stop: stopPreview } = useVibrationPreview();
+  const device = useHardwareDevice(driver);
+  const { start: startPreview, stop: stopPreview } = useVibrationPreview(options?.lifetime);
 
-  const currentPage = useSelector(mainSelectors.page);
-  const hasVibrationSupport = useSelector(mainSelectors.isVibrationAvailable);
-  const isVibrationEnabledInSettings = useSelector(configSelectors.vibration);
+  const play = useCallback((input: DevicePlay) => {
+    const { duration = 0, isCurrent } = input;
 
-  const id = options?.id;
-  const page = options?.page;
-  const duration = options?.duration ?? 0;
-  const delay = options?.delay ?? 0;
-  const playOnLoad = options?.playOnLoad ?? false;
-
-  const [hardware] = useState(createVibrationClient);
-
-  const play = useCallback((pulse: DevicePulse, options: UseVibrationPlayOptions) => {
-    const { duration, isCurrent } = options;
-
-    const canStart = () => {
-      const hasCurrentVisit = isCurrent();
-
-      return !pulse.signal.aborted && !document.hidden && hasCurrentVisit;
-    };
-
-    if (!canStart()) {
-      pulse.stop();
-
+    if (document.hidden || !isCurrent() || !Number.isFinite(duration) || duration <= 0) {
       return;
     }
 
     startPreview(duration);
+    void device.play(input);
+  }, [device, startPreview]);
 
-    const isVibrationAllowedInMode = appMode !== 'editor' || isVibrationEnabledInSettings;
-
-    // The visual preview works without a motor. Reader imperative calls keep their current policy.
-    const canVibrate = hasVibrationSupport && isVibrationAllowedInMode;
-
-    if (canVibrate) {
-      void startVibration(pulse, { duration, canStart });
-    }
-  }, [
-    appMode,
-    hasVibrationSupport,
-    isVibrationEnabledInSettings,
-    startPreview,
-  ]);
-
-  const on = useCallback((duration: number) => {
-    const pulse = hardware.prepare();
-
-    play(pulse, {
-      duration,
-      isCurrent: () => true,
-    });
-  }, [hardware, play]);
-
-  const off = useCallback(() => {
-    hardware.stop();
+  const stop = useCallback(() => {
+    device.stop();
     stopPreview();
-  }, [hardware, stopPreview]);
+  }, [device, stopPreview]);
 
-  // Keep the existing imperative useVibration() behavior: stop a running vibration on unmount
-  useEffect(() => {
-    return () => {
-      off();
-    };
-  }, [off]);
-
-  // Declarative behavior is available through both useVibration(options) and <Vibration />
-  useEffect(() => {
-    if (!presented) {
-      return;
-    }
-
-    if (!canStart() || !id) {
-      return;
-    }
-
-    if (currentPage !== page || !playOnLoad) {
-      return;
-    }
-
-    if (!hasVibrationSupport || !isVibrationEnabledInSettings) {
-      return;
-    }
-
-    if (duration <= 0) {
-      return;
-    }
-
-    const pulse = hardware.prepare();
-
-    const start = () => play(pulse, {
-      duration,
-      isCurrent: canStart,
-    });
-
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    if (delay <= 0) {
-      start();
-    } else {
-      timer = setTimeout(start, delay);
-    }
-
-    return () => {
-      clearTimeout(timer);
-
-      pulse.stop();
-      stopPreview();
-    };
-  }, [
-    currentPage,
-    presented,
-    hasVibrationSupport,
-    isVibrationEnabledInSettings,
-    id,
-    page,
-    duration,
-    delay,
-    playOnLoad,
-    canStart,
-    hardware,
+  const output = useMemo(() => ({
     play,
-    stopPreview,
+    stop,
+    cancelPending: device.cancelPending,
+    enabled: device.enabled,
+    stopSignal: device.stopSignal,
+  }), [
+    device,
+    play,
+    stop,
   ]);
 
-  return {
-    vibrationOff: off,
-    vibrationOn: on,
-  };
+  const cancelAutoplay = useHardwareActivation(options, output);
+
+  const vibrationOn = useCallback((duration: number) => {
+    cancelAutoplay();
+    play({ duration, isCurrent: () => true });
+  }, [cancelAutoplay, play]);
+
+  const vibrationOff = useCallback(() => {
+    cancelAutoplay();
+    stop();
+  }, [cancelAutoplay, stop]);
+
+  return { vibrationOff, vibrationOn };
 };

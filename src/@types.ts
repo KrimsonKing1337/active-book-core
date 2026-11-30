@@ -33,23 +33,7 @@ export type AudioEffectOptions = {
   onStop?: () => void;
 };
 
-export type VibrationEffectOptions = {
-  id: string;
-  page: number;
-  duration: number;
-  delay?: number;
-  playOnLoad?: boolean;
-};
-
-export type FlashlightEffectOptions = {
-  id: string;
-  page: number;
-  duration: number;
-  delay?: number;
-  playOnLoad?: boolean;
-  withFrameShadow?: boolean;
-  speed?: number;
-};
+export type { FlashlightEffectOptions, VibrationEffectOptions } from '@active-book/types';
 
 export type ThemeOptions = {
   main: string;
