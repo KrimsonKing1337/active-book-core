@@ -35,8 +35,10 @@ const describeLifetime = (lifetime: EffectLifetime) => {
 const describeOptions = (effect: AudioEffect<number>) => {
   const labels = [effect.type ?? 'sfx', `${effect.relativeVolume ?? 100}%`];
 
-  if (effect.playOnLoad) {
-    labels.push('автозапуск');
+  if (effect.autoPlay === 'onPageEnter') {
+    labels.push('запуск на каждой странице');
+  } else if (effect.autoPlay === 'onRangeEnter') {
+    labels.push('запуск при входе в область');
   } else {
     labels.push('ручной запуск');
   }

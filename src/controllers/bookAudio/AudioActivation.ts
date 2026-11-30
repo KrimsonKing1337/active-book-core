@@ -11,8 +11,9 @@ import { AudioTimeline } from './AudioTimeline';
 type ActivationOptions = {
   description: AudioDescription;
   identity: string;
-  isActive: (activation: AudioActivation) => boolean;
+  canPlayManually: (activation: AudioActivation) => boolean;
   canAutoplay: (activation: AudioActivation) => boolean;
+  beforeManualPlay: (activation: AudioActivation) => void;
   stop: (activation: AudioActivation) => void;
   remove: (activation: AudioActivation) => void;
 };
@@ -22,7 +23,7 @@ export class AudioActivation {
   readonly timeline: AudioTimeline;
   readonly identity: string;
   description: AudioDescription;
-  private visitId: number | undefined;
+  private preparedVisitId: number | undefined;
   private cancelPreparation?: () => void;
 
   constructor(options: ActivationOptions) {
@@ -38,6 +39,7 @@ export class AudioActivation {
       loop,
       type,
       relativeVolume,
+      autoPlay,
     } = description;
 
     const formatCopy = [...format];
@@ -50,8 +52,13 @@ export class AudioActivation {
       type,
       relativeVolume,
 
-      beforePlay: () => this.timeline.beforeManualPlay(),
-      canPlay: () => options.isActive(this),
+      beforePlay: () => {
+        this.timeline.beforeManualPlay();
+        options.beforeManualPlay(this);
+      },
+      canPlay: () => options.canPlayManually(this),
+      // Keep a delayed transport start silent until it confirms ownership of this page.
+      holdManualStart: autoPlay === 'onPageEnter',
       beforeHalt: () => this.timeline.cancelAutoplay(),
       onUnload: () => options.remove(this),
     });
@@ -86,14 +93,15 @@ export class AudioActivation {
   }
 
   prepare(visitId: number) {
-    if (this.visitId === visitId) {
+    if (this.preparedVisitId === visitId) {
       return;
     }
 
-    this.cancelPreparation?.();
+    const cancelPreparation = this.cancelPreparation;
     this.cancelPreparation = undefined;
 
-    this.visitId = visitId;
+    this.preparedVisitId = visitId;
+    cancelPreparation?.();
 
     if (this.audio.loadOutcome === 'ready') {
       return;
@@ -110,22 +118,33 @@ export class AudioActivation {
       }
     });
 
-    this.cancelPreparation = () => {
+    const cancel = () => {
       stopObservingLoad?.();
       cancelResource?.();
     };
+
+    if (this.preparedVisitId === visitId) {
+      this.cancelPreparation = cancel;
+    } else {
+      cancel();
+    }
+  }
+
+  get visitId() {
+    return this.preparedVisitId;
   }
 
   leave() {
-    this.cancelPreparation?.();
+    const cancel = this.cancelPreparation;
     this.cancelPreparation = undefined;
-    this.visitId = undefined;
+    this.preparedVisitId = undefined;
     this.timeline.cancelAutoplay();
+    cancel?.();
   }
 
   dispose() {
     this.timeline.destroy();
-    this.leave();
     void this.audio.unload({ immediate: true });
+    this.leave();
   }
 }

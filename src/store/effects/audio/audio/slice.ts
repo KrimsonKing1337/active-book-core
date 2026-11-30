@@ -43,6 +43,23 @@ const slice = createSlice({
       state.audioInstances[instance.id] = instance;
     },
 
+    replaceAudioInstance(
+      state,
+      action: PayloadAction<{
+        previous: NonNullable<HowlInst>;
+        instance: NonNullable<HowlInst>
+      }>,
+    ) {
+      const { previous, instance } = action.payload;
+      const { id } = instance;
+
+      if (state.audioInstances[id] !== previous) {
+        throw new Error(`Cannot replace audio ID "${id}" without owning its current instance`);
+      }
+
+      state.audioInstances[id] = instance;
+    },
+
     removeAudioInstance(state, action: PayloadAction<RemoveAudioInstancePayload>) {
       unregisterAudioInstance(state, action.payload);
     },

@@ -111,7 +111,7 @@ createRoot(document.getElementById('root')!).render(
           id: 'page-audio',
           src: '/tests/audioLifecycle/tone.wav?presentation',
           lifetime: { type: 'page', page: 1 },
-          playOnLoad: true,
+          autoPlay: 'onRangeEnter',
           loop: true,
         }]}
         definitions={[{ id: 'test.animation', defaultParams: {}, Renderer: RenderEffect }]}

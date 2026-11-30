@@ -30,6 +30,7 @@ export type HowlWrapperOptions = {
   delay?: number;
   stopBy?: number;
   canPlay?: () => boolean;
+  holdManualStart?: boolean;
 
   beforePlay?: () => void;
   beforeHalt?: () => void;
@@ -126,6 +127,7 @@ export class HowlWrapper {
   private readonly beforePlay: () => void;
   private readonly beforeHalt: () => void;
   private readonly canPlay?: () => boolean;
+  private readonly holdManualStart: boolean;
 
   public onPlay: () => void;
   public onPause: () => void;
@@ -146,6 +148,7 @@ export class HowlWrapper {
     beforePlay = () => {},
     beforeHalt = () => {},
     canPlay,
+    holdManualStart = false,
     onPlay = () => {},
     onUnload = () => {},
     onPause = () => {},
@@ -191,6 +194,7 @@ export class HowlWrapper {
     this.beforePlay = beforePlay;
     this.beforeHalt = beforeHalt;
     this.canPlay = canPlay;
+    this.holdManualStart = holdManualStart;
     this.onPlay = onPlay;
     this.onPause = onPause;
     this.onStop = onStop;
@@ -641,6 +645,7 @@ export class HowlWrapper {
 
       const options: PlaybackOptions = {
         withFadeIn,
+        holdUntilStarted: this.holdManualStart,
         complete,
         fail,
         acceptStart: this.canPlay,

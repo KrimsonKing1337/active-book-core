@@ -55,7 +55,7 @@ test('replaces a same-ID description with a different source and ignores stale r
 
 test('moves pending preparation to the current visit and settles a load failure', async () => {
   jest.spyOn(Howl.prototype, 'state').mockReturnValue('loading');
-  owner.configure([range('effect', { playOnLoad: true })], true);
+  owner.configure([range('effect', { autoPlay: 'onRangeEnter' })], true);
   const audio = get('effect');
   const prepareFirst = visit();
   expect(Object.keys(prepareFirst.pendingResources)).toHaveLength(1);
@@ -75,7 +75,7 @@ test('moves pending preparation to the current visit and settles a load failure'
 
 test('switching books clears a pending request without touching the next book’s same-ID effect', async () => {
   store.dispatch(mainActions.setIsAudioUnlocked(false));
-  const description = range('effect', { playOnLoad: true });
+  const description = range('effect', { autoPlay: 'onRangeEnter' });
   owner.configure([description], true);
   const previous = get('effect');
   const request = jest.spyOn(previous, 'requestPlayback');

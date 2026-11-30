@@ -23,10 +23,17 @@ type DesiredAudio = {
   identity: string;
 };
 
+type LeaveOptions = {
+  activationsToFade: AudioActivation[];
+  isReplacement?: boolean;
+};
+
 export class BookAudio {
   private descriptions: readonly AudioDescription[] = [];
   private configuredDescriptions?: readonly AudioEffect<number>[];
   private readonly active = new Map<string, AudioActivation>();
+  private readonly prepared = new Map<string, AudioActivation>();
+  private readonly disposing = new Set<AudioActivation>();
   private readonly removed = new Map<string, string>();
   private readonly retiring = new RetiringAudio(this.dispose.bind(this));
   private removalVisitId?: number;
@@ -187,14 +194,32 @@ export class BookAudio {
     const desiredAudio = this.getDesiredAudio(page);
 
     try {
+      this.discardObsoletePreparations({ visit, desiredAudio });
+
       for (const [idCur, activationCur] of this.active) {
         if (!this.isCurrentVisit(visit.id) || this.needsSync) {
           return;
         }
 
         const desiredEntry = desiredAudio.get(idCur);
+        const hasSameDescription = desiredEntry?.identity === activationCur.identity;
+        const isPreviousPage = activationCur.description.autoPlay === 'onPageEnter'
+          && activationCur.visitId !== visit.id;
 
-        if (desiredEntry?.identity === activationCur.identity) {
+        if (isPreviousPage) {
+          activationCur.timeline.cancelAutoplay();
+
+          // Keep the revealed instance available through preparation, including on exit.
+          const isPreparing = visit.presentedAt === null && this.descriptions.some((descriptionCur) => {
+            return descriptionCur.id === idCur && describeAudio(descriptionCur) === activationCur.identity;
+          });
+
+          if (hasSameDescription || isPreparing) {
+            continue;
+          }
+        }
+
+        if (hasSameDescription) {
           activationCur.updateDescription(desiredEntry.description);
 
           continue;
@@ -206,7 +231,7 @@ export class BookAudio {
         this.unpublish(activationCur);
 
         if (this.retiring.has(activationCur)) {
-          this.leave(activationCur, activationsToFade);
+          this.leave(activationCur, { activationsToFade });
         }
       }
 
@@ -219,6 +244,12 @@ export class BookAudio {
         const { id } = description;
 
         if (this.removed.get(id) === identity) {
+          continue;
+        }
+
+        if (description.autoPlay === 'onPageEnter') {
+          this.reconcilePageAudio(entryCur, { visit, activationsToFade });
+
           continue;
         }
 
@@ -243,6 +274,68 @@ export class BookAudio {
     } finally {
       this.retiring.fadeOut(activationsToFade);
     }
+  }
+
+  private discardObsoletePreparations(options: {
+    visit: PageVisit;
+    desiredAudio: Map<string, DesiredAudio>
+  }) {
+    const { visit, desiredAudio } = options;
+
+    for (const [idCur, activationCur] of this.prepared) {
+      const isDesired = desiredAudio.get(idCur)?.identity === activationCur.identity;
+
+      if (activationCur.visitId !== visit.id || !isDesired || this.removed.has(idCur)) {
+        this.dispose(activationCur);
+      }
+    }
+  }
+
+  private reconcilePageAudio(entry: DesiredAudio, options: {
+    visit: PageVisit;
+    activationsToFade: AudioActivation[]
+  }) {
+    const { visit, activationsToFade } = options;
+    const { description } = entry;
+    const { id } = description;
+    const previous = this.active.get(id);
+
+    if (previous?.visitId === visit.id && previous.identity === entry.identity) {
+      previous.timeline.update();
+
+      return;
+    }
+
+    const activation = this.prepared.get(id) ?? this.createActivation(entry);
+
+    this.prepared.set(id, activation);
+    activation.updateDescription(description);
+    activation.prepare(visit.id);
+
+    if (visit.presentedAt === null || !this.isCurrentVisit(visit.id) || this.needsSync) {
+      return;
+    }
+
+    this.prepared.delete(id);
+
+    const { audio, timeline } = activation;
+    const { volume } = store.getState();
+
+    audio.volume(volume[audio.type] / 100);
+    timeline.present(visit.presentedAt);
+
+    if (previous) {
+      this.retiring.track(previous);
+      previous.timeline.destroy();
+    }
+
+    this.publish(activation, previous);
+
+    if (previous && this.retiring.has(previous)) {
+      this.leave(previous, { activationsToFade, isReplacement: true });
+    }
+
+    timeline.update();
   }
 
   private getDesiredAudio(page: number) {
@@ -296,59 +389,117 @@ export class BookAudio {
       }
     }
 
-    const activation = new AudioActivation({
-      description,
-      identity,
-      isActive: this.isActive,
-      canAutoplay: this.canAutoplay,
-      stop: this.stop,
-      remove: this.handleUnload,
-    });
+    const activation = this.createActivation(entry);
 
     this.publish(activation);
 
     return activation;
   }
 
+  private createActivation({ description, identity }: DesiredAudio) {
+    return new AudioActivation({
+      description,
+      identity,
+      canPlayManually: this.canPlayManually,
+      canAutoplay: this.canAutoplay,
+      beforeManualPlay: this.beforeManualPlay,
+      stop: this.stop,
+      remove: this.handleUnload,
+    });
+  }
+
   private isActive = (activation: AudioActivation) => {
-    const { id, lifetime } = activation.description;
+    const {
+      id,
+      lifetime,
+      autoPlay,
+    } = activation.description;
     const state = store.getState();
 
     const isCurrentSession = state.main.bookSessionId === this.sessionId;
     const isCurrentActivation = this.active.get(id) === activation;
 
-    if (!isCurrentSession || !isCurrentActivation || activation.audio.isUnloading) {
+    if (!this.unsubscribe || !isCurrentSession || !isCurrentActivation || activation.audio.isUnloading) {
       return false;
     }
 
     const currentPage = mainSelectors.page(state);
 
-    return isEffectActive(lifetime, currentPage);
+    return autoPlay === 'onPageEnter' || isEffectActive(lifetime, currentPage);
   };
 
   private canAutoplay = (activation: AudioActivation) => {
-    const isActive = this.isActive(activation);
     const state = store.getState();
-    const { isAudioUnlocked } = state.main;
+    const { isAudioUnlocked, visit } = state.main;
 
-    return isActive && this.isAutoplayEnabled && isAudioUnlocked;
+    if (!this.isActive(activation) || !this.isAutoplayEnabled || !isAudioUnlocked) {
+      return false;
+    }
+
+    const { id } = activation.audio;
+    const isPageActivation = activation.description.autoPlay === 'onPageEnter';
+
+    if (isPageActivation && visit?.id !== activation.visitId) {
+      return false;
+    }
+
+    for (const activationCur of this.retiring.activations) {
+      if (activationCur.audio.id === id) {
+        return false;
+      }
+    }
+
+    return !this.isDisposing(id);
   };
 
-  private publish(activation: AudioActivation) {
+  private canPlayManually = (activation: AudioActivation) => {
+    return this.isActive(activation) && !this.isDisposing(activation.audio.id);
+  };
+
+  private isDisposing(id: string) {
+    // A registry or resource dispatch can reenter before physical unload finishes.
+    for (const activationCur of this.disposing) {
+      if (activationCur.audio.id === id) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  private beforeManualPlay = (activation: AudioActivation) => {
+    for (const activationCur of this.retiring.activations) {
+      if (!this.isActive(activation)) {
+        return;
+      }
+
+      if (activationCur.audio.id === activation.audio.id) {
+        this.dispose(activationCur);
+      }
+    }
+  };
+
+  private publish(activation: AudioActivation, previous?: AudioActivation) {
     const { audio } = activation;
 
     this.active.set(audio.id, activation);
 
     removeOwnedAudio.set(audio, () => this.remove(activation));
 
-    store.dispatch(audioEffectsActions.setAudioInstance(audio));
+    const action = previous
+      ? audioEffectsActions.replaceAudioInstance({ previous: previous.audio, instance: audio })
+      : audioEffectsActions.setAudioInstance(audio);
+
+    store.dispatch(action);
   }
 
   private unpublish({ audio }: AudioActivation) {
     store.dispatch(audioEffectsActions.unregisterAudioInstance({ id: audio.id, instance: audio }));
   }
 
-  private leave(activation: AudioActivation, activationsToFade: AudioActivation[]) {
+  private leave(activation: AudioActivation, options: LeaveOptions) {
+    const { activationsToFade, isReplacement } = options;
+
     activation.leave();
 
     if (!this.retiring.has(activation)) {
@@ -365,7 +516,7 @@ export class BookAudio {
       this.dispose(activation);
     } else if (audio.isHalting) {
       activationsToFade.push(activation);
-    } else if (description.waitTillTheEnd && !timeline.hasReachedStop) {
+    } else if (!isReplacement && description.waitTillTheEnd && !timeline.hasReachedStop) {
       this.retiring.waitForEnd(activation);
     } else if (description.fadeOut) {
       activationsToFade.push(activation);
@@ -417,7 +568,14 @@ export class BookAudio {
 
       this.resetRemovals(visitId);
       this.removed.set(id, activation.identity);
+
+      const prepared = this.prepared.get(id);
+
       this.dispose(activation);
+
+      if (prepared?.identity === activation.identity && this.prepared.get(id) === prepared) {
+        this.dispose(prepared);
+      }
     }
   }
 
@@ -430,17 +588,35 @@ export class BookAudio {
   };
 
   private dispose(activation: AudioActivation) {
-    const { audio } = activation;
-
-    this.retiring.remove(activation);
-
-    if (this.active.get(audio.id) === activation) {
-      this.active.delete(audio.id);
-      this.unpublish(activation);
+    if (this.disposing.has(activation)) {
+      return;
     }
 
-    removeOwnedAudio.delete(audio);
-    activation.dispose();
+    const { audio } = activation;
+
+    this.disposing.add(activation);
+
+    try {
+      this.retiring.remove(activation);
+
+      if (this.prepared.get(audio.id) === activation) {
+        this.prepared.delete(audio.id);
+      }
+
+      if (this.active.get(audio.id) === activation) {
+        this.active.delete(audio.id);
+        this.unpublish(activation);
+      }
+
+      removeOwnedAudio.delete(audio);
+      activation.dispose();
+    } finally {
+      this.disposing.delete(activation);
+    }
+
+    const successor = this.active.get(audio.id);
+
+    successor?.timeline.update();
   }
 
   close() {
@@ -449,6 +625,10 @@ export class BookAudio {
 
     this.lastSyncedMain = undefined;
     this.resetRemovals();
+
+    for (const activationCur of this.prepared.values()) {
+      this.dispose(activationCur);
+    }
 
     for (const activationCur of this.active.values()) {
       this.dispose(activationCur);
