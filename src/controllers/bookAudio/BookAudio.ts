@@ -14,9 +14,11 @@ import { AudioActivation } from './AudioActivation';
 import { RetiringAudio } from './RetiringAudio';
 import { removeOwnedAudio } from './ownedAudio';
 
-import type { AudioDescription } from './descriptions';
-
-import { describeAudio, normalizeAudioDescription } from './descriptions';
+import {
+  type AudioDescription,
+  describeAudio,
+  normalizeAudioDescription,
+} from './descriptions';
 
 type DesiredAudio = {
   description: AudioDescription;
@@ -26,6 +28,16 @@ type DesiredAudio = {
 type LeaveOptions = {
   activationsToFade: AudioActivation[];
   isReplacement?: boolean;
+};
+
+type DiscardObsoletePreparationsOptions = {
+  visit: PageVisit;
+  desiredAudio: Map<string, DesiredAudio>
+};
+
+type ReconcilePageAudioOptions = {
+  visit: PageVisit;
+  activationsToFade: AudioActivation[]
 };
 
 export class BookAudio {
@@ -209,10 +221,17 @@ export class BookAudio {
         if (isPreviousPage) {
           activationCur.timeline.cancelAutoplay();
 
-          // Keep the revealed instance available through preparation, including on exit.
-          const isPreparing = visit.presentedAt === null && this.descriptions.some((descriptionCur) => {
-            return descriptionCur.id === idCur && describeAudio(descriptionCur) === activationCur.identity;
+          const notPresented = visit.presentedAt === null;
+
+          const someDescriptionIsPreparing = this.descriptions.some((descriptionCur) => {
+            const audioDescription = describeAudio(descriptionCur);
+            const identityIsTheSame = audioDescription === activationCur.identity;
+
+            return descriptionCur.id === idCur && identityIsTheSame;
           });
+
+          // Keep the revealed instance available through preparation, including on exit.
+          const isPreparing = notPresented && someDescriptionIsPreparing;
 
           if (hasSameDescription || isPreparing) {
             continue;
@@ -276,10 +295,7 @@ export class BookAudio {
     }
   }
 
-  private discardObsoletePreparations(options: {
-    visit: PageVisit;
-    desiredAudio: Map<string, DesiredAudio>
-  }) {
+  private discardObsoletePreparations(options: DiscardObsoletePreparationsOptions) {
     const { visit, desiredAudio } = options;
 
     for (const [idCur, activationCur] of this.prepared) {
@@ -291,13 +307,11 @@ export class BookAudio {
     }
   }
 
-  private reconcilePageAudio(entry: DesiredAudio, options: {
-    visit: PageVisit;
-    activationsToFade: AudioActivation[]
-  }) {
+  private reconcilePageAudio(entry: DesiredAudio, options: ReconcilePageAudioOptions) {
     const { visit, activationsToFade } = options;
     const { description } = entry;
     const { id } = description;
+
     const previous = this.active.get(id);
 
     if (previous?.visitId === visit.id && previous.identity === entry.identity) {
@@ -309,6 +323,7 @@ export class BookAudio {
     const activation = this.prepared.get(id) ?? this.createActivation(entry);
 
     this.prepared.set(id, activation);
+
     activation.updateDescription(description);
     activation.prepare(visit.id);
 

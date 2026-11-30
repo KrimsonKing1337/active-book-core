@@ -4,7 +4,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import type { HowlInst } from '@types';
 
-import type { RemoveAudioInstancePayload, State } from './@types';
+import { RemoveAudioInstancePayload, ReplaceAudioInstancePayload, State } from './@types';
 
 export const initialState: State = {
   audioInstances: {},
@@ -43,13 +43,7 @@ const slice = createSlice({
       state.audioInstances[instance.id] = instance;
     },
 
-    replaceAudioInstance(
-      state,
-      action: PayloadAction<{
-        previous: NonNullable<HowlInst>;
-        instance: NonNullable<HowlInst>
-      }>,
-    ) {
+    replaceAudioInstance(state, action: PayloadAction<ReplaceAudioInstancePayload>) {
       const { previous, instance } = action.payload;
       const { id } = instance;
 

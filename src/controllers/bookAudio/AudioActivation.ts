@@ -44,6 +44,11 @@ export class AudioActivation {
 
     const formatCopy = [...format];
 
+    const beforePlay = () => {
+      this.timeline.beforeManualPlay();
+      options.beforeManualPlay(this);
+    };
+
     this.audio = new HowlWrapper({
       id,
       src: [src],
@@ -52,10 +57,7 @@ export class AudioActivation {
       type,
       relativeVolume,
 
-      beforePlay: () => {
-        this.timeline.beforeManualPlay();
-        options.beforeManualPlay(this);
-      },
+      beforePlay,
       canPlay: () => options.canPlayManually(this),
       // Keep a delayed transport start silent until it confirms ownership of this page.
       holdManualStart: autoPlay === 'onPageEnter',
@@ -136,9 +138,11 @@ export class AudioActivation {
 
   leave() {
     const cancel = this.cancelPreparation;
+
     this.cancelPreparation = undefined;
     this.preparedVisitId = undefined;
     this.timeline.cancelAutoplay();
+
     cancel?.();
   }
 
