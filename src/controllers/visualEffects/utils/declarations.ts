@@ -33,6 +33,7 @@ export const createBuiltinRegistration = ({
   const data: Partial<BackgroundEffect | FrameEffect> = { ...options };
   delete data.id;
   delete data.order;
+  delete data.autoPlay;
 
   const params: JsonObject = JSON.parse(JSON.stringify(data));
 
@@ -74,6 +75,10 @@ export const createBuiltinRegistration = ({
     visibility,
     depth: effectDepth,
   };
+
+  if (options.autoPlay !== undefined) {
+    effect.autoPlay = options.autoPlay;
+  }
 
   return {
     effect,

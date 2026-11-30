@@ -1,9 +1,12 @@
 import {
+  type Ref,
   type RefObject,
   useContext,
   useLayoutEffect,
   useRef,
 } from 'react';
+
+import type { VisualPlayback } from '@active-book/types';
 
 import { useSelector } from '@store';
 import { volumeSelectors } from '@store/volume';
@@ -16,6 +19,7 @@ import { getMediaVolume } from '@utils/volume/getMediaVolume';
 
 import { VideoPlaybackContext } from './context';
 import { useVideoPlayback, useVideoTime } from './hooks';
+import { useControlledVideoPlayback } from './hooks/controlledPlayback';
 
 type VideoProps = React.VideoHTMLAttributes<HTMLVideoElement> & {
   id: string;
@@ -24,6 +28,7 @@ type VideoProps = React.VideoHTMLAttributes<HTMLVideoElement> & {
   relativeVolume?: number;
   preserveTime?: boolean;
   elementRef?: RefObject<HTMLVideoElement | null>;
+  playbackRef?: Ref<VisualPlayback>;
 
   onCanPlay?: () => void;
   onError?: () => void;
@@ -39,6 +44,7 @@ export const Video = ({
   preserveTime = true,
   preload = 'auto',
   elementRef,
+  playbackRef,
 
   onCanPlay,
   onError,
@@ -56,6 +62,7 @@ export const Video = ({
   const required = slideActive && !playbackOwner && preload === 'auto';
 
   useMediaReadiness(ref, required ? src : undefined);
+  const externallyControlled = playbackRef != null;
 
   useLayoutEffect(() => {
     const element = ref.current;
@@ -99,9 +106,12 @@ export const Video = ({
     src,
     autoPlay,
     preserveTime,
+    externallyControlled,
   });
 
-  const shouldAutoPlay = autoPlay && !isManaged;
+  useControlledVideoPlayback(ref, { source: src, controller: playbackRef });
+
+  const shouldAutoPlay = autoPlay && !isManaged && !externallyControlled;
 
   return (
     <video

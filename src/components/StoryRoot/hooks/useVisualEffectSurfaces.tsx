@@ -1,6 +1,8 @@
 import {
+  useContext,
   useLayoutEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
 } from 'react';
 
@@ -8,8 +10,16 @@ import type { VisualEffectRegistration } from '@active-book/types';
 
 import { isVisualEffectActive, type VisualEffects } from '@controllers/visualEffects';
 
+import {
+  BookPresentationContext,
+  useCanStartPageEffects,
+  usePageVisit,
+} from '@hooks/pagePresentation/context';
+
 import type { VisualSurfaceItem } from '@components/VisualSurfaces';
 import { RegisteredVisualEffect } from '@components/RegisteredVisualEffect';
+import { useAppMode } from '@components/App/AppModeContext';
+
 
 
 export type VisualEffectSurfacesOptions = {
@@ -49,27 +59,99 @@ export const useVisualEffectSurfaces = ({
     return visualEffects?.connectHost();
   }, [visualEffects]);
 
-  useLayoutEffect(() => {
-    const activeIds = registrations.filter((registrationCur) => {
-      return page >= 1 && page <= pages && isVisualEffectActive(registrationCur.lifetime, page);
-    }).map((registrationCur) => registrationCur.effect.id);
+  const editor = useAppMode() === 'editor';
+  const sessionId = useContext(BookPresentationContext);
+  const visit = usePageVisit();
+  const canStart = useCanStartPageEffects();
+  const lastPresented = useRef<{
+    visualEffects: VisualEffects;
+    sessionId: string;
+    page: number;
+  } | null>(null);
 
-    visualEffects?.runs.retainActive(new Set(activeIds));
+  const visitId = visit?.id ?? page;
+  const presented = !sessionId || (visit !== null && visit.presentedAt !== null);
+  const retained = lastPresented.current;
+  let retainedPage = 0;
+
+  if (!editor && !presented && retained?.visualEffects === visualEffects && retained?.sessionId === sessionId) {
+    retainedPage = retained?.page ?? 0;
+  }
+
+  const destination = useMemo(() => {
+    if (page < 1 || page > pages) {
+      return [];
+    }
+
+    return registrations.filter((registrationCur) => isVisualEffectActive(registrationCur.lifetime, page));
   }, [
     registrations,
     page,
     pages,
+  ]);
+
+  const active = useMemo(() => {
+    if (retainedPage < 1 || retainedPage > pages) {
+      return destination;
+    }
+
+    const targetIds = new Set(destination.map(({ effect }) => effect.id));
+    const previous = registrations.filter(({ effect, lifetime }) => {
+      return !targetIds.has(effect.id) && isVisualEffectActive(lifetime, retainedPage);
+    });
+
+    return [...destination, ...previous];
+  }, [
+    registrations,
+    destination,
+    retainedPage,
+    pages,
+  ]);
+
+  useLayoutEffect(() => {
+    if (!visualEffects) {
+      return;
+    }
+
+    visualEffects.prepareVisit(visitId);
+    visualEffects.runs.retainActive(new Set(active.map(({ effect }) => effect.id)));
+
+    if (!presented || !canStart()) {
+      return;
+    }
+
+    if (sessionId) {
+      lastPresented.current = {
+        visualEffects,
+        sessionId,
+        page,
+      };
+    }
+
+    visualEffects.present({
+      visitId,
+      canStart,
+      editor,
+      effects: destination.map(({ effect }) => effect),
+    });
+  }, [
+    active,
+    canStart,
+    destination,
+    editor,
+    page,
+    presented,
+    sessionId,
+    visitId,
     visualEffects,
   ]);
 
   return useMemo<VisualSurfaceItem[]>(() => {
-    if (!visualEffects || page < 1 || page > pages) {
+    if (!visualEffects) {
       return [];
     }
 
-    const active = registrations.filter((registrationCur) => {
-      return isVisualEffectActive(registrationCur.lifetime, page);
-    });
+    const destinationIds = new Set(destination.map(({ effect }) => effect.id));
 
     return active.map(({ effect }) => {
       const {
@@ -98,6 +180,7 @@ export const useVisualEffectSurfaces = ({
           effect={effect}
           definition={definition}
           visualEffects={visualEffects}
+          preparesVisit={destinationIds.has(id)}
         />
       );
 
@@ -114,9 +197,8 @@ export const useVisualEffectSurfaces = ({
       };
     });
   }, [
-    registrations,
-    page,
-    pages,
+    active,
+    destination,
     visualEffects,
     hiddenVisualEffects,
   ]);

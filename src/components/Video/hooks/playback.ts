@@ -30,6 +30,7 @@ type PlaybackOptions = {
   src: string;
   autoPlay: boolean;
   preserveTime: boolean;
+  externallyControlled: boolean;
 };
 
 export const useVideoPlayback = (ref: RefObject<HTMLVideoElement | null>, options: PlaybackOptions) => {
@@ -38,6 +39,7 @@ export const useVideoPlayback = (ref: RefObject<HTMLVideoElement | null>, option
     src,
     autoPlay,
     preserveTime,
+    externallyControlled,
   } = options;
 
   const dialog = useContext(VideoPlaybackContext);
@@ -56,7 +58,7 @@ export const useVideoPlayback = (ref: RefObject<HTMLVideoElement | null>, option
   useLayoutEffect(() => {
     const element = ref.current;
 
-    if (!element) {
+    if (!element || externallyControlled) {
       return;
     }
 
@@ -102,12 +104,13 @@ export const useVideoPlayback = (ref: RefObject<HTMLVideoElement | null>, option
     ref,
     id,
     src,
+    externallyControlled,
   ]);
 
   useLayoutEffect(() => {
     const playback = playbackRef.current;
 
-    if (playback) {
+    if (playback && !externallyControlled) {
       const canStartPlayback = canStart();
       const isReadyToStart = presented && canStartPlayback;
       const canActivatePlayback = playback.initialized || isReadyToStart;
@@ -136,6 +139,7 @@ export const useVideoPlayback = (ref: RefObject<HTMLVideoElement | null>, option
     preserveTime,
     dialog,
     canStart,
+    externallyControlled,
   ]);
 
   return managed;

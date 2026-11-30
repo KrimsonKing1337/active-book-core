@@ -10,6 +10,7 @@ import type {
 
 import { builtinVisualDefinitions } from './definitions';
 import { createEffectRuns } from './runs';
+import { createVisualPlaybackLifecycle } from './playback';
 import {
   copyVisualData,
   createVisualControllers,
@@ -74,6 +75,7 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
   const remove = (id: string) => {
     if (registrations.delete(id)) {
       runs.forget(id);
+      playback.forget(id);
 
       controllers.invalidate(id);
 
@@ -83,7 +85,11 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
     }
   };
 
-  const controllers = createVisualControllers({ remove });
+  const controllers = createVisualControllers({
+    remove,
+    beforeCommand: (id) => playback.cancel(id),
+  });
+  const playback = createVisualPlaybackLifecycle(controllers.readPlayback);
 
   const register = (registration: VisualEffectRegistration) => {
     assertOpen();
@@ -225,6 +231,7 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
     implementations.clear();
     generations.clear();
     controllers.clear();
+    playback.clear();
     publish();
     listeners.clear();
   };
@@ -280,6 +287,7 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
       queueMicrotask(() => {
         if (!hasHost) {
           runs.cancelAll();
+          playback.clear();
         }
       });
     };
@@ -301,6 +309,9 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
     getPageCount,
     connectHost,
     attachController: controllers.attach,
+    prepareVisit: playback.prepare,
+    present: playback.present,
+    tryAutoplay: playback.start,
     getController: controllers.get,
   };
 };

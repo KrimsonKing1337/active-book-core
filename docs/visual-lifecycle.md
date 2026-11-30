@@ -68,7 +68,7 @@ feeds the existing VisualSurfaces. A page lifetime selects one position; a range
 selects the union of its listed intervals. There is no traversal of skipped pages.
 
 A still-active ID stays under the same plane and VisualSurface React parents.
-`RegisteredVisualEffect` owns its renderer and optional playback ref. Navigating
+`RegisteredVisualEffect` owns its renderer and playback where supported ref. Navigating
 1 -> 2 or directly 2 -> 5 within two disjoint intervals preserves the actual DOM
 node, React state, resource loads and animation. Navigation calls no playback
 commands. Leaving every interval removes that subtree; re-entry creates it anew.
@@ -92,6 +92,29 @@ reopened. Such a reopening starts fresh React instances. Sessions are independen
 including when separate books use the same instance IDs.
 
 ## Controllers, playback and resources
+
+### Playback and page presentation
+
+`effect.autoPlay` uses `EffectAutoPlay` from `@active-book/types`. An omitted mode is
+`never`. `onRangeEnter` starts once per active interval of revealed visits. A direct
+jump between any two active pages preserves the activation. `onPageEnter` stops and
+starts the current handle once per revealed visit, keeping the renderer mounted across
+active pages. While preparing the destination, the host retains effects from the
+last revealed page and accepts readiness resources from the destination surfaces.
+A visit aborted before reveal cannot start or reset playback.
+
+The host waits for a late playback ref while the visit is current. Manual commands
+consume that pending autoplay for the visit. Custom renderers always expose all three
+methods through the ref, including no-op methods for static effects. A custom
+asynchronous `play` must invalidate its own pending work on `pause`, `stop` and unmount.
+The host handles command rejections and guards controllers by activation and handle.
+
+Built-in background video uses the visual controller for native media commands.
+The native video retains its surface and resting frame or poster when stopped.
+Frame playback controls the assigned CSS animations inside that effect. Stopping
+removes and resets their timelines and restores the preset color. The editor canvas
+continues its technical preview of animated frames and background video independently
+of the mode saved for the reader.
 
 `getController(id)` returns a shared `VisualEffectController` for a currently
 mounted activation, or undefined when inactive. `destroy()` removes the registration

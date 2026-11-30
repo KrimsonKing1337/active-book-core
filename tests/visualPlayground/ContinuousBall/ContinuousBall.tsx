@@ -1,4 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type { VisualRendererProps } from '@active-book/types';
 
@@ -15,14 +20,21 @@ let mountCount = 0;
 const committedNodes = new WeakMap<Element, number>();
 
 /** No saved phase: this animation belongs to this DOM node for its entire activation. */
-export const ContinuousBall = ({ id }: VisualRendererProps) => {
+export const ContinuousBall = ({ id, ref }: VisualRendererProps) => {
   const { elements } = useStoryRegions();
   const target = elements.narrativeFrame ?? null;
+  const animationRef = useRef<Animation | null>(null);
   const nodeRef = useRef<HTMLDivElement>(null);
   const [token] = useState(() => crypto.randomUUID());
   const [mount, setMount] = useState(0);
   const page = useSelector(mainSelectors.page);
   const isPageOnly = id === 'page-ball';
+
+  useImperativeHandle(ref, () => ({
+    play: () => animationRef.current?.play(),
+    pause: () => animationRef.current?.pause(),
+    stop: () => animationRef.current?.cancel(),
+  }), []);
 
   useLayoutEffect(() => {
     const node = nodeRef.current;
@@ -64,8 +76,11 @@ export const ContinuousBall = ({ id }: VisualRendererProps) => {
       direction: isPageOnly ? 'alternate-reverse' : 'alternate',
     });
 
+    animationRef.current = animation;
+
     return () => {
       animation.cancel();
+      animationRef.current = null;
     };
   }, [target, isPageOnly]);
 

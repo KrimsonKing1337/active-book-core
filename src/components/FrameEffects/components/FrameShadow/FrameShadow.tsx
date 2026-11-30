@@ -11,12 +11,14 @@ export type FrameShadowProps = {
   options: FrameShadowItem;
   elementRef?: RefObject<HTMLDivElement | null>;
   className?: string;
+  controlled?: boolean;
 };
 
 export const FrameShadow = ({
   options,
   elementRef,
   className,
+  controlled = false,
 }: FrameShadowProps) => {
   const {
     animation,
@@ -26,7 +28,7 @@ export const FrameShadow = ({
   } = options;
 
   const preset = animation?.preset ?? 'none';
-  const isAnimated = preset !== 'none' && animation?.playState !== 'stopped';
+  const isAnimated = preset !== 'none' && (controlled || animation?.playState !== 'stopped');
 
   const thicknessPx = Math.max(0, thickness);
   const size = `${thicknessPx}px`;
@@ -45,7 +47,6 @@ export const FrameShadow = ({
   const animationDuration = animation?.duration ?? 1000;
   const animationDelay = animation?.delay ?? 0;
   const animationIterationCount = animation?.iterations ?? 'infinite';
-  const animationPlayState = animation?.playState === 'paused' ? 'paused' : 'running';
 
   const shadowStyle: CSSProperties = {
     ...style,
@@ -53,9 +54,12 @@ export const FrameShadow = ({
     animationDuration: `${animationDuration}ms`,
     animationDelay: `${animationDelay}ms`,
     animationIterationCount,
-    animationPlayState,
     animationFillMode: 'forwards',
   };
+
+  if (!controlled && animation?.playState === 'paused') {
+    shadowStyle.animationPlayState = 'paused';
+  }
 
   const frameShadowClassNames = classNames({
     [styles.FrameShadow]: true,
@@ -63,6 +67,11 @@ export const FrameShadow = ({
   }, className);
 
   return (
-    <div ref={elementRef} className={frameShadowClassNames} style={shadowStyle} />
+    <div
+      ref={elementRef}
+      className={frameShadowClassNames}
+      style={shadowStyle}
+      data-frame-animation={controlled || undefined}
+    />
   );
 };

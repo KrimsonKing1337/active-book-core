@@ -10,9 +10,10 @@ import * as styles from './Police.module.scss';
 
 type PoliceProps = {
   options: FrameShadowItem;
+  controlled?: boolean;
 };
 
-export const Police = ({ options }: PoliceProps) => {
+export const Police = ({ options, controlled }: PoliceProps) => {
   const shadowRef = useRef<HTMLDivElement>(null);
 
   useColorPolice(shadowRef);
@@ -21,6 +22,7 @@ export const Police = ({ options }: PoliceProps) => {
     <FrameShadow
       elementRef={shadowRef}
       options={options}
+      controlled={controlled}
       className={styles.Police}
     />
   );

@@ -163,7 +163,9 @@ test('registered visual lifecycle in Chromium', async (context) => {
       assert.deepEqual(await readCounter(page, 'range-b'), second);
       assert.equal((await metrics(page))['range-a'].mounts, beforeMetrics['range-a'].mounts);
       assert.equal((await metrics(page))['range-a'].loads, beforeMetrics['range-a'].loads);
-      assert.equal(await page.evaluate(() => window.visualLifecycle.effects.getController('static').playback), undefined);
+      await command(page, { id: 'static', action: 'play' });
+      await command(page, { id: 'static', action: 'pause' });
+      await command(page, { id: 'static', action: 'stop' });
       assert.equal(await page.locator('[data-static="static"]').textContent(), 'static default');
 
       await command(page, { id: 'range-b', action: 'play' });

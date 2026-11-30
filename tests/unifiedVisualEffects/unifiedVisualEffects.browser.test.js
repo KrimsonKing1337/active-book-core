@@ -37,7 +37,7 @@ test('real Background and Frame renderers use the book session in Chromium', asy
       await page.evaluate(() => window.realVisual.setVolume(50, 40));
       await page.waitForFunction(() => Math.abs(document.querySelector('[data-effect-id="range-video"] video').volume - 0.2) < 0.001);
       await page.evaluate(() => window.realVisual.effects.update('range-video', { effect: { params: {
-        kind: 'video', video: { id: 'range-movie', src: '/tests/unifiedVisualEffects/movie.webm', autoPlay: true, relativeVolume: 50 },
+        kind: 'video', video: { id: 'range-movie', src: '/tests/unifiedVisualEffects/movie.webm', relativeVolume: 50 },
       } } }));
       await page.waitForFunction(() => Math.abs(document.querySelector('[data-effect-id="range-video"] video').volume - 0.1) < 0.001);
       assert(await playingVideo.evaluate((element) => element === document.querySelector('[data-effect-id="range-video"] video')));

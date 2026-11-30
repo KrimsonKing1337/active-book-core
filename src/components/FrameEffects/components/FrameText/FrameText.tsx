@@ -13,12 +13,14 @@ import * as styles from './FrameText.module.scss';
 type FrameTextProps = PropsWithChildren & {
   animation?: FrameAnimation;
   style?: CSSProperties;
+  controlled?: boolean;
 };
 
 export const FrameText = ({
   children,
   animation,
   style,
+  controlled = false,
 }: FrameTextProps) => {
   const childrenAsArray = Children.toArray(children);
 
@@ -26,21 +28,24 @@ export const FrameText = ({
     throw new Error('There must be two children in FrameText');
   }
 
-  const isStatic = animation?.preset === 'none' || animation?.playState === 'stopped';
-
+  const isStatic = animation?.preset === 'none' || (!controlled && animation?.playState === 'stopped');
   const animationDuration = animation?.duration ?? 60000;
   const animationDelay = animation?.delay ?? 0;
   const animationIterationCount = animation?.iterations ?? 'infinite';
-  const animationPlayState = animation?.playState === 'paused' ? 'paused' : 'running';
-  const animationName = isStatic ? 'none' : undefined;
 
   const animationStyle: CSSProperties = {
     animationDuration: `${animationDuration}ms`,
     animationDelay: `${animationDelay}ms`,
     animationIterationCount,
-    animationPlayState,
-    animationName,
   };
+
+  if (isStatic) {
+    animationStyle.animationName = 'none';
+  }
+
+  if (!controlled && animation?.playState === 'paused') {
+    animationStyle.animationPlayState = 'paused';
+  }
 
   const leftClassNames = classNames({
     [styles.FrameTextScrollLeft]: true,
@@ -55,7 +60,7 @@ export const FrameText = ({
   return (
     <div className={styles.FrameTextScrollWrapper}>
       <div className={styles.FrameTextScrollLeftWrapper}>
-        <div className={leftClassNames} style={animationStyle}>
+        <div className={leftClassNames} style={animationStyle} data-frame-animation={controlled || undefined}>
           <div className={styles.FrameTextScrollContent} style={style}>
             {childrenAsArray[0]}
           </div>
@@ -63,7 +68,7 @@ export const FrameText = ({
       </div>
 
       <div className={styles.FrameTextScrollRightWrapper}>
-        <div className={rightClassNames} style={animationStyle}>
+        <div className={rightClassNames} style={animationStyle} data-frame-animation={controlled || undefined}>
           <div className={styles.FrameTextScrollContent} style={style}>
             {childrenAsArray[1]}
           </div>
