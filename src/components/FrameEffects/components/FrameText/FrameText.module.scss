@@ -54,9 +54,7 @@
 }
 
 .FrameTextScrollLeft.Static,
-.FrameTextScrollRight.Static,
-[data-frame-playback="stopped"] .FrameTextScrollLeft,
-[data-frame-playback="stopped"] .FrameTextScrollRight {
+.FrameTextScrollRight.Static {
   top: 50%;
   bottom: auto;
 
