@@ -1,56 +1,44 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useDispatch, useSelector } from '@store';
+
 import { configActions } from '@store/config';
 import { mainSelectors } from '@store/main';
-
-import { useFlashlight } from '@hooks/effects/flashlight';
 
 import { Spoiler } from '@components/Spoiler';
 import { Toggle } from '@components/Toggle';
 
-import { flashlightInst } from '@utils/effects/flashlight';
+import {
+  createFlashlightClient,
+  startFlashlight,
+  stopAllFlashlight,
+} from '@utils/effects/flashlight';
 
 import * as styles from './Flashlight.module.scss';
 
 export const Flashlight = () => {
   const dispatch = useDispatch();
 
-  const { flashlightOn } = useFlashlight();
-
-  const isFlashlightAvailable = useSelector(mainSelectors.isFlashlightAvailable);
+  const [hardware] = useState(createFlashlightClient);
   const flashlightProblems = useSelector(mainSelectors.flashlightProblems);
 
-  useEffect(() => {
-    if (!isFlashlightAvailable) {
-      return;
-    }
+  useEffect(() => hardware.stop, [hardware]);
 
-    const listener = () => {
-      flashlightInst.off();
-    };
-
-    document.addEventListener('resume', listener, { once: true });
-
-    return () => {
-      document.removeEventListener('resume', listener);
-    };
-  }, []);
-
-  const toggleClickHandler = async (value: boolean) => {
+  const toggleClickHandler = (value: boolean) => {
     dispatch(configActions.setFlashlight(value));
 
     if (!value) {
+      void stopAllFlashlight();
+
       return;
     }
 
-    try {
-      await flashlightInst.init(true);
-    } catch (err) {
-      console.error(err);
-    }
+    const pulse = hardware.prepare();
 
-    flashlightOn(100);
+    void startFlashlight(pulse, {
+      duration: 100,
+      canStart: () => !document.hidden,
+    });
   };
 
   return (

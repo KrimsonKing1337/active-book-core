@@ -1,3 +1,3 @@
 export const getIsMobile = () => {
-  return !!(window as any).cordova;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 };

@@ -218,6 +218,13 @@ test('visual placement in Chromium', async (context) => {
     await page.getByTestId('preview').click();
     assert((await pixels(page))(...feedbackPoint).some((channel) => channel > 30), 'vibration above author');
     await page.getByTestId('stop-preview').click();
+    // The visual feedback must appear while the physical camera request is still pending.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        configurable: true,
+        value: () => new Promise(() => {}),
+      });
+    });
     await page.getByTestId('flash').click();
     await page.locator('[data-effect-id^="flashlight-frame-"]').evaluate((element) => {
       for (const animation of element.getAnimations({ subtree: true })) {

@@ -1,4 +1,8 @@
-import { useCallback, useEffect } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
 
 import type { VibrationEffectOptions } from '@types';
 
@@ -11,19 +15,26 @@ import { useCanStartPageEffects, usePagePresented } from '@hooks/pagePresentatio
 
 import { useAppMode } from '@components/App/AppModeContext';
 
-import { off as vibrationOff, on as vibrationOn } from '@utils/effects/vibration';
+import type { DevicePulse } from '@utils/effects/deviceOwnership';
+
+import { createVibrationClient, startVibration } from '@utils/effects/vibration';
 
 import { useVibrationPreview } from './useVibrationPreview';
 
+export type UseVibrationPlayOptions = {
+  duration: number;
+  isCurrent: () => boolean;
+};
+
 export const useVibration = (options?: VibrationEffectOptions) => {
   const appMode = useAppMode();
-  const { start: startPreview, stop: stopPreview } = useVibrationPreview();
   const canStart = useCanStartPageEffects();
   const presented = usePagePresented();
+  const { start: startPreview, stop: stopPreview } = useVibrationPreview();
 
   const currentPage = useSelector(mainSelectors.page);
-  const isVibrationAvailable = useSelector(mainSelectors.isVibrationAvailable);
-  const vibrationEnabled = useSelector(configSelectors.vibration);
+  const hasVibrationSupport = useSelector(mainSelectors.isVibrationAvailable);
+  const isVibrationEnabledInSettings = useSelector(configSelectors.vibration);
 
   const id = options?.id;
   const page = options?.page;
@@ -31,34 +42,53 @@ export const useVibration = (options?: VibrationEffectOptions) => {
   const delay = options?.delay ?? 0;
   const playOnLoad = options?.playOnLoad ?? false;
 
-  const on = useCallback((n: number) => {
-    if (document.hidden) {
+  const [hardware] = useState(createVibrationClient);
+
+  const play = useCallback((pulse: DevicePulse, options: UseVibrationPlayOptions) => {
+    const { duration, isCurrent } = options;
+
+    const canStart = () => {
+      const hasCurrentVisit = isCurrent();
+
+      return !pulse.signal.aborted && !document.hidden && hasCurrentVisit;
+    };
+
+    if (!canStart()) {
+      pulse.stop();
+
       return;
     }
 
-    startPreview(n);
+    startPreview(duration);
 
-    // The editor can preview vibration without a supported device.
-    // Reader-mode imperative calls retain their existing behavior.
-    const canVibrate = isVibrationAvailable && (appMode !== 'editor' || vibrationEnabled);
+    const isVibrationAllowedInMode = appMode !== 'editor' || isVibrationEnabledInSettings;
+
+    // The visual preview works without a motor. Reader imperative calls keep their current policy.
+    const canVibrate = hasVibrationSupport && isVibrationAllowedInMode;
 
     if (canVibrate) {
-      vibrationOn(n);
+      void startVibration(pulse, { duration, canStart });
     }
   }, [
     appMode,
-    isVibrationAvailable,
-    vibrationEnabled,
+    hasVibrationSupport,
+    isVibrationEnabledInSettings,
     startPreview,
   ]);
 
-  const off = useCallback(() => {
-    stopPreview();
+  const on = useCallback((duration: number) => {
+    const pulse = hardware.prepare();
 
-    if (isVibrationAvailable) {
-      vibrationOff();
-    }
-  }, [isVibrationAvailable, stopPreview]);
+    play(pulse, {
+      duration,
+      isCurrent: () => true,
+    });
+  }, [hardware, play]);
+
+  const off = useCallback(() => {
+    hardware.stop();
+    stopPreview();
+  }, [hardware, stopPreview]);
 
   // Keep the existing imperative useVibration() behavior: stop a running vibration on unmount
   useEffect(() => {
@@ -81,7 +111,7 @@ export const useVibration = (options?: VibrationEffectOptions) => {
       return;
     }
 
-    if (!isVibrationAvailable || !vibrationEnabled) {
+    if (!hasVibrationSupport || !isVibrationEnabledInSettings) {
       return;
     }
 
@@ -89,38 +119,41 @@ export const useVibration = (options?: VibrationEffectOptions) => {
       return;
     }
 
-    if (delay <= 0) {
-      on(duration);
+    const pulse = hardware.prepare();
 
-      return () => {
-        off();
-      };
+    const start = () => play(pulse, {
+      duration,
+      isCurrent: canStart,
+    });
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    if (delay <= 0) {
+      start();
+    } else {
+      timer = setTimeout(start, delay);
     }
 
-    const timer = window.setTimeout(() => {
-      if (canStart()) {
-        on(duration);
-      }
-    }, delay);
-
     return () => {
-      window.clearTimeout(timer);
+      clearTimeout(timer);
 
-      off();
+      pulse.stop();
+      stopPreview();
     };
   }, [
     currentPage,
     presented,
-    isVibrationAvailable,
-    vibrationEnabled,
+    hasVibrationSupport,
+    isVibrationEnabledInSettings,
     id,
     page,
     duration,
     delay,
     playOnLoad,
     canStart,
-    on,
-    off,
+    hardware,
+    play,
+    stopPreview,
   ]);
 
   return {

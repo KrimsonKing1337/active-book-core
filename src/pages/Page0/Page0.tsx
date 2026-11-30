@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 
@@ -22,7 +23,7 @@ import {
 } from '@components';
 
 import { Flags, modalsWereShowed } from '@utils/localStorage/modalsWereShowed';
-import { flashlightInst } from '@utils/effects/flashlight';
+import { prepareFlashlight, shouldRequestCamera } from '@utils/effects/flashlight';
 import { get as localStorageGet } from '@utils/localStorage/localStorage';
 import { HowlWrapper } from '@utils/effects/audio/HowlWrapper';
 
@@ -52,9 +53,11 @@ export const Page0 = ({
   const { goToPage } = useReaderNavigation();
 
   const id = useSelector(mainSelectors.id);
+  const flashlightEnabled = useSelector(configSelectors.flashlight);
   const isWelcomeTourActiveFromConfig = useSelector(configSelectors.welcomeTour);
 
   const [lastPage, setLastPage] = useState(0);
+  const readingRequest = useRef<AbortController | null>(null);
 
   const [isWelcomeTourActive, setIsWelcomeTourActive] = useState(false);
 
@@ -112,17 +115,31 @@ export const Page0 = ({
     setLastPage(lastPage);
   }, [id]);
 
+  useEffect(() => () => {
+    readingRequest.current?.abort();
+  }, []);
+
   const go = async () => {
-    if (!flashlightInst.isInited) {
-      try {
-        await flashlightInst.init();
-      } catch (err) {
-        console.error(err);
-      }
+    readingRequest.current?.abort();
+
+    const request = new AbortController();
+
+    readingRequest.current = request;
+
+    if (flashlightEnabled) {
+      await prepareFlashlight(request.signal);
+    }
+
+    if (request.signal.aborted) {
+      return;
     }
 
     if (goCallback) {
       await goCallback();
+    }
+
+    if (request.signal.aborted) {
+      return;
     }
 
     const pageToGo = lastPage > 0 ? lastPage : 1;
@@ -145,7 +162,9 @@ export const Page0 = ({
       return;
     }
 
-    if (!isModalWasShowed && !flashlightInst.isInited) {
+    const needsCamera = shouldRequestCamera();
+
+    if (flashlightEnabled && needsCamera && !isModalWasShowed) {
       cameraNotice.open();
 
       return;

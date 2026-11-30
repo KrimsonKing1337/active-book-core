@@ -3,6 +3,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
 } from 'react';
 
 import type { FlashlightEffectOptions } from '@types';
@@ -23,7 +24,15 @@ import type {
 import { useFrameEffect } from '@hooks/effects/frame/useFrameEffect';
 import { useFrameEffects } from '@hooks/effects/frame/useFrameEffects';
 
-import { flashlightInst } from '@utils/effects/flashlight';
+import type { DevicePulse } from '@utils/effects/deviceOwnership';
+
+import { createFlashlightClient, startFlashlight } from '@utils/effects/flashlight';
+
+type FlashlightRun = {
+  pulse: DevicePulse;
+  duration: number | undefined;
+  isCurrent: () => boolean;
+};
 
 export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) => {
   const canStart = useCanStartPageEffects();
@@ -79,84 +88,102 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
 
   const { updateShadow } = useFrameEffects();
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const resolvePulseRef = useRef<(() => void) | null>(null);
-  const runRef = useRef(0);
+  const [hardware] = useState(createFlashlightClient);
 
-  const off = useCallback(() => {
-    runRef.current += 1;
+  const finishPreview = useRef<(() => void) | null>(null);
 
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
+  const off = hardware.stop;
 
-      timerRef.current = null;
-    }
+  const play = useCallback(async ({
+    pulse,
+    duration,
+    isCurrent,
+  }: FlashlightRun) => {
+    const canPlay = () => {
+      const hasCurrentVisit = isCurrent();
 
-    // An imperative caller may await the pulse.
-    resolvePulseRef.current?.();
-    resolvePulseRef.current = null;
+      return !pulse.signal.aborted && !document.hidden && hasCurrentVisit;
+    };
 
-    if (withFrameShadow) {
-      updateShadow(shadowEffectId, shadowId, { hidden: true });
-    }
+    const isEffectEnabled = flashlightEnabled || withFrameShadow;
+    const canStartPulse = canPlay();
 
-    flashlightInst.off();
-  }, [
-    withFrameShadow,
-    updateShadow,
-    shadowEffectId,
-  ]);
+    if (!isEffectEnabled || !canStartPulse) {
+      pulse.stop();
 
-  const on = useCallback(async (
-    pulseDuration?: number,
-    isCurrent: () => boolean = () => true,
-  ) => {
-    // Invalidate pending camera initialization and any previous auto-off timer.
-    off();
-
-    const isEffectDisabled = !flashlightEnabled && !withFrameShadow;
-
-    if (document.hidden || isEffectDisabled) {
       return;
     }
 
-    const run = runRef.current;
+    const playHardware = async () => {
+      const started = await startFlashlight(pulse, { duration, canStart: canPlay });
 
-    if (flashlightEnabled) {
-      try {
-        await flashlightInst.init();
-      } catch (error) {
-        console.error('Failed to initialize flashlight', error);
+      const durationIsValid = duration && duration > 0;
+
+      if (started && durationIsValid && !pulse.signal.aborted) {
+        await new Promise<void>((resolve) => {
+          pulse.signal.addEventListener('abort', () => resolve(), { once: true });
+        });
       }
+    };
+
+    let hardwarePlayback: Promise<void> | undefined;
+
+    if (flashlightEnabled) {
+      hardwarePlayback = playHardware();
     }
 
-    // Leaving the page or turning the effect off during the permission prompt
-    // must not turn the flashlight on after the async initialization finishes.
-    if (run !== runRef.current || document.hidden || !isCurrent()) {
+    if (!withFrameShadow) {
+      await hardwarePlayback;
+
       return;
     }
 
-    if (withFrameShadow) {
-      updateShadow(shadowEffectId, shadowId, { hidden: false });
-    }
+    // Frame feedback is available even while the physical device is asking for permission.
+    finishPreview.current?.();
 
-    if (flashlightEnabled) {
-      flashlightInst.on();
-    }
+    updateShadow(shadowEffectId, shadowId, { hidden: false });
 
-    if (pulseDuration && pulseDuration > 0) {
-      await new Promise<void>((resolve) => {
-        resolvePulseRef.current = resolve;
-        timerRef.current = setTimeout(off, pulseDuration);
-      });
-    }
+    const framePlayback = new Promise<void>((resolve) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+
+      const finish = () => {
+        clearTimeout(timer);
+        pulse.signal.removeEventListener('abort', finish);
+        finishPreview.current = null;
+
+        updateShadow(shadowEffectId, shadowId, { hidden: true });
+
+        resolve();
+      };
+
+      finishPreview.current = finish;
+
+      pulse.signal.addEventListener('abort', finish, { once: true });
+
+      if (duration && duration > 0) {
+        timer = setTimeout(finish, duration);
+      } else {
+        resolve();
+      }
+    });
+
+    await Promise.all([hardwarePlayback, framePlayback]);
   }, [
     flashlightEnabled,
     withFrameShadow,
-    off,
     updateShadow,
     shadowEffectId,
   ]);
+
+  const on = useCallback((duration?: number, isCurrent: () => boolean = () => true) => {
+    const pulse = hardware.prepare();
+
+    return play({
+      pulse,
+      duration,
+      isCurrent,
+    });
+  }, [hardware, play]);
 
   // Preserve the original imperative hook's behavior on unmount.
   useEffect(() => {
@@ -189,15 +216,19 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
       return;
     }
 
+    const pulse = hardware.prepare();
+
     const timer = setTimeout(() => {
-      if (canStart()) {
-        void on(duration, canStart);
-      }
+      void play({
+        pulse,
+        duration,
+        isCurrent: canStart,
+      });
     }, delay);
 
     return () => {
       clearTimeout(timer);
-      off();
+      pulse.stop();
     };
   }, [
     currentPage,
@@ -210,8 +241,8 @@ export const useFlashlight = (options: Partial<FlashlightEffectOptions> = {}) =>
     delay,
     playOnLoad,
     withFrameShadow,
-    on,
-    off,
+    hardware,
+    play,
   ]);
 
   return {

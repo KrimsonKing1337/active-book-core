@@ -15,39 +15,41 @@ import { initialState as configInitialState } from '@store/config/slice';
 import { initialState as volumeInitialState } from '@store/volume/slice';
 import { volumeActions } from '@store/volume';
 
-import { useVibration } from '@hooks/effects/vibration';
-
 import { setMuteToAllVideos } from '@components/AppWrapper/utils';
 
-import { flashlightInst } from '@utils/effects/flashlight';
+import { stopAllFlashlight } from '@utils/effects/flashlight';
+import { stopAllVibration } from '@utils/effects/vibration';
 import { seenPages } from '@utils/localStorage/seenPages';
 import { getThemes } from '@utils/styles/getThemes';
 import { set as localStorageSet, get as localStorageGet } from '@utils/localStorage/localStorage';
 
 export const useVisibilityChangeHandler = () => {
-  const { vibrationOff } = useVibration();
-
   useEffect(() => {
+    const stopHardware = () => {
+      void stopAllVibration();
+      void stopAllFlashlight();
+    };
+
     const handler = () => {
       if (document.hidden) {
         Howler.mute(true);
         setMuteToAllVideos(true);
 
-        vibrationOff();
-
-        flashlightInst.mediaStreamTrackStop();
+        stopHardware();
       } else {
         Howler.mute(false);
         setMuteToAllVideos(false);
-
-        flashlightInst.init();
       }
     };
 
     document.addEventListener('visibilitychange', handler);
+    window.addEventListener('pagehide', stopHardware);
 
     return () => {
       document.removeEventListener('visibilitychange', handler);
+      window.removeEventListener('pagehide', stopHardware);
+
+      stopHardware();
     };
   }, []);
 };
