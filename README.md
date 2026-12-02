@@ -85,7 +85,9 @@ import { useGoToPage } from '@active-book/core/hooks/control';
 Ресурсы доступны по `@active-book/core/styles/*`, `assets/*`, `vendors/*`.
 Приложения подключают базовые стили common перед `@active-book/core/styles/styles.scss`.
 Существующий Vite-плагин editor/builder обслуживает и включает WASM по URL
-`/vendors/dotlottie-player.wasm`. Тесты ресурсов проверяют также SVG, постер и шрифты.
+`/vendors/dotlottie-player.wasm`. Если приложение размещено под отдельным путём,
+`AppWrapper` принимает адрес файла через `lottieWasmUrl`. Тесты ресурсов проверяют
+также SVG, постер и шрифты.
 
 ## Production-упаковка
 
