@@ -47,6 +47,7 @@ export const BookSession = (props: BookSessionProps) => {
 
   const isReader = useAppMode() === 'reader';
   const audioDescriptions = props.audioDescriptions ?? noAudio;
+  const lottieWasmUrl = props.lottieWasmUrl ?? '/vendors/dotlottie-player.wasm';
 
   const [initialNavigation] = useState(() => {
     const pageIds = props.storyPages.map((pageCur) => {
@@ -63,8 +64,10 @@ export const BookSession = (props: BookSessionProps) => {
   });
 
   useLayoutEffect(() => {
-    setWasmUrl('/vendors/dotlottie-player.wasm');
+    setWasmUrl(lottieWasmUrl);
+  }, [lottieWasmUrl]);
 
+  useLayoutEffect(() => {
     dispatch(mainActions.openBookSession(initialNavigation));
 
     audio.start();

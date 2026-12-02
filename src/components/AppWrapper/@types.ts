@@ -23,6 +23,8 @@ export type AppWrapperProps = {
   initialPageId?: string | null;
   withoutToolbar?: boolean;
   config: Config;
+  /** URL of the bundled Lottie player. Defaults to /vendors/dotlottie-player.wasm. */
+  lottieWasmUrl?: string;
   bookKey?: string | number;
   hiddenVisualEffects?: readonly string[];
   /** Preview selection only; ignored in reader mode. */
