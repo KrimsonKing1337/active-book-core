@@ -17,6 +17,7 @@ import { Item } from './components/Item';
 import { Nav } from './components/Nav';
 
 import * as styles from './Toolbar.module.scss';
+import * as itemStyles from './components/Item/Item.module.scss';
 
 export type ToolbarProps = {
   sbMode?: boolean;
@@ -69,28 +70,41 @@ export const Toolbar = ({ sbMode }: ToolbarProps) => {
       >
         {!sbMode && (
           <>
-            <Item data-welcome-tour-id="bookmarks" onClick={bookmarkClickHandler}>
-              <BookmarkIcon />
+            <Item
+              data-welcome-tour-id="bookmarks"
+              aria-label="Закладки"
+              aria-expanded={bookmarksWindow.isOpen}
+              aria-controls="bookmarks"
+              onClick={bookmarkClickHandler}
+            >
+              <BookmarkIcon aria-hidden="true" />
             </Item>
 
-            <Item data-welcome-tour-id="navigation">
+            <div className={itemStyles.Item} data-welcome-tour-id="navigation">
               <Nav />
-            </Item>
+            </div>
           </>
         )}
 
         <div data-welcome-tour-id="font" className={styles.FontSizeControlWrapper}>
-          <Item onClick={fontSmallClickHandler}>
-            <FontSmallIcon />
+          <Item aria-label="Уменьшить размер текста" onClick={fontSmallClickHandler}>
+            <FontSmallIcon aria-hidden="true" />
           </Item>
 
-          <Item onClick={fontBigClickHandler}>
-            <FontBigIcon />
+          <Item aria-label="Увеличить размер текста" onClick={fontBigClickHandler}>
+            <FontBigIcon aria-hidden="true" />
           </Item>
         </div>
 
-        <Item className={styles.MenuItem} data-welcome-tour-id="config" onClick={etcIconClickHandler}>
-          <EtcIcon />
+        <Item
+          className={styles.MenuItem}
+          data-welcome-tour-id="config"
+          aria-label="Настройки"
+          aria-expanded={menuWindow.isOpen}
+          aria-controls="reader-settings"
+          onClick={etcIconClickHandler}
+        >
+          <EtcIcon aria-hidden="true" />
         </Item>
 
         <VisualHost region="toolbar" />

@@ -1,42 +1,21 @@
-import type { PropsWithChildren } from 'react';
+import type { ComponentProps } from 'react';
 
 import classNames from 'classnames';
 
 import * as styles from './Item.module.scss';
 
-export type ItemProps = React.HTMLAttributes<HTMLDivElement> & {
-  className?: string;
-};
+export type ItemProps = ComponentProps<'button'>;
 
 export const Item = ({
   children,
   className,
-  onClick,
-  onKeyDown,
-  ...etc
-}: PropsWithChildren<ItemProps>) => {
-  const itemClassNames = classNames([
-    styles.Item,
-    className,
-  ]);
+  ...props
+}: ItemProps) => {
+  const itemClassNames = classNames(styles.Item, className);
 
   return (
-    <div
-      className={itemClassNames}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      {...etc}
-      onClick={onClick}
-      onKeyDown={(e) => {
-        onKeyDown?.(e);
-
-        if (onClick && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          e.currentTarget.click();
-        }
-      }}
-    >
+    <button {...props} className={itemClassNames} type="button">
       {children}
-    </div>
+    </button>
   );
 };

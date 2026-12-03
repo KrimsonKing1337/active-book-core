@@ -14,6 +14,14 @@ import * as styles from './Themes.module.scss';
 
 const isMobile = getIsMobile();
 
+const themeLabels: Record<string, string> = {
+  dark: 'Тёмная',
+  orange: 'Оранжевая',
+  darkBlue: 'Тёмно-синяя',
+  light: 'Светлая',
+  black: 'Чёрная',
+};
+
 export const Themes = () => {
   const dispatch = useDispatch();
 
@@ -28,7 +36,7 @@ export const Themes = () => {
     <div className={styles.Themes}>
       <Label label="Оформление" />
 
-      <div className={styles.ThemesItemsWrapper}>
+      <div className={styles.ThemesItemsWrapper} role="group" aria-label="Темы оформления">
         {Object.entries(themes).map(([themeName, themeOptions]) => {
           const { main, bg } = themeOptions;
 
@@ -38,15 +46,20 @@ export const Themes = () => {
             borderColor: main,
           };
 
+          const selected = activeTheme === themeName;
+
           return (
-            <div
+            <button
               key={themeName}
+              type="button"
               style={style}
               className={styles.ThemesItem}
+              aria-label={themeLabels[themeName] ?? themeName}
+              aria-pressed={selected}
               onClick={() => clickHandler(themeName)}
             >
-              {activeTheme === themeName && <FontAwesomeIcon icon={faCheck} />}
-            </div>
+              {selected && <FontAwesomeIcon aria-hidden="true" icon={faCheck} />}
+            </button>
           );
         })}
       </div>

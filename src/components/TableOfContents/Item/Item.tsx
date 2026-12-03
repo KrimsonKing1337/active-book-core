@@ -19,26 +19,35 @@ export const Item = ({
   const { goToPage } = useReaderNavigation();
 
   const pages = useSelector(mainSelectors.pages);
+  const currentPage = useSelector(mainSelectors.page);
 
-  const clickHandler = () => {
-    const n = pageNumber > pages ? pages : pageNumber;
+  const targetPage = Math.min(pageNumber, pages);
+  let current: 'page' | undefined;
 
-    goToPage(n);
-  };
+  if (targetPage === currentPage) {
+    current = 'page';
+  }
+
+  const clickHandler = () => goToPage(targetPage);
 
   return (
-    <div className={styles.Item} onClick={clickHandler}>
-      <div className={styles.Title}>
+    <button
+      className={styles.Item}
+      type="button"
+      aria-current={current}
+      onClick={clickHandler}
+    >
+      <span className={styles.Title}>
         {title}
-      </div>
+      </span>
 
-      <div className={styles.Subtitle}>
+      <span className={styles.Subtitle}>
         {subtitle}
-      </div>
+      </span>
 
-      <div className={styles.PageNumber}>
+      <span className={styles.PageNumber}>
         {pageNumber}
-      </div>
-    </div>
+      </span>
+    </button>
   );
 };

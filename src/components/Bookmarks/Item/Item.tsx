@@ -17,21 +17,20 @@ export const Item = ({ pageNumber, onDelete }: ItemProps) => {
     goToPage(pageNumber);
   };
 
-  const deleteIconClickHandler = (e: React.MouseEvent) => {
-    e.stopPropagation();
-
-    onDelete(pageNumber);
-  };
-
   return (
-    <div className={styles.Item} onClick={clickHandler}>
-      <div className={styles.PageNumber}>
+    <div className={styles.Item}>
+      <button className={styles.PageNumber} type="button" onClick={clickHandler}>
         Страница {pageNumber}
-      </div>
+      </button>
 
-      <div className={styles.DeleteIcon} onClick={deleteIconClickHandler}>
-        <FontAwesomeIcon icon={faTimes} />
-      </div>
+      <button
+        className={styles.DeleteIcon}
+        type="button"
+        aria-label={`Удалить закладку страницы ${pageNumber}`}
+        onClick={() => onDelete(pageNumber)}
+      >
+        <FontAwesomeIcon aria-hidden="true" icon={faTimes} />
+      </button>
     </div>
   );
 };

@@ -1,5 +1,8 @@
 import {
-  useEffect,
+  type FocusEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -43,6 +46,8 @@ export const Nav = () => {
   const [inputValue, setInputValue] = useState('');
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const pageNumberRef = useRef<HTMLButtonElement>(null);
+  const returnToPageNumber = useRef(false);
 
   const locked = appMode === 'reader' && !presented;
 
@@ -52,22 +57,23 @@ export const Nav = () => {
     canClose: false,
   });
 
-  useEffect(() => {
-    if (appMode !== 'reader' || goToWithInputIsHide) {
+  useLayoutEffect(() => {
+    if (!goToWithInputIsHide && !locked) {
+      inputRef.current?.focus();
+
       return;
     }
 
-    inputRef.current?.focus();
-  }, [appMode, goToWithInputIsHide]);
+    if (returnToPageNumber.current && !locked) {
+      returnToPageNumber.current = false;
+      pageNumberRef.current?.focus({ preventScroll: true });
+    }
+  }, [goToWithInputIsHide, locked]);
 
   const modalConfirmHandler = () => {
     modalsWereShowed.set(id, Flags.swipes, true);
 
     modalWindow.close();
-  };
-
-  const prevClickHandler = () => {
-    goPrevPage();
   };
 
   const nextClickHandler = () => {
@@ -82,11 +88,14 @@ export const Nav = () => {
     }
   };
 
-  const pageNumberClickHandler = () => {
-    setGoToWithInputIsHide(false);
+  const closePageInput = () => {
+    returnToPageNumber.current = true;
+    setGoToWithInputIsHide(true);
   };
 
-  const go = () => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
     let pageNumber = parseInt(inputValue);
 
     if (isNaN(pageNumber) || page === pageNumber) {
@@ -97,48 +106,27 @@ export const Nav = () => {
       pageNumber = pages;
     }
 
-    setGoToWithInputIsHide(true);
+    closePageInput();
     goToPage(pageNumber);
   };
 
-  const buttonClickHandler = () => {
-    go();
-  };
-
-  const inputBlurHandler = () => {
-    setGoToWithInputIsHide(true);
-  };
-
-  const inputChangeHandler = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputValue(e.target.value);
-  };
-
-  const inputKeyDownHandler = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (appMode === 'reader' && event.key === 'Enter') {
-      go();
+  const handleInputGroupBlur = (event: FocusEvent<HTMLFormElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setGoToWithInputIsHide(true);
     }
   };
 
-  const goToWithArrowsClassNames = classNames({
-    [styles.GoToWithArrows]: true,
-    [styles.isHide]: !goToWithInputIsHide,
-  });
+  const handleInputGroupKey = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closePageInput();
+    }
+  };
 
-  const goToWithInputClassNames = classNames({
-    [styles.GoToWithInput]: true,
-    [styles.isHide]: goToWithInputIsHide,
-  });
+  const goToWithArrowsClassNames = classNames(styles.GoToWithArrows, !goToWithInputIsHide && styles.isHide);
+  const goToWithInputClassNames = classNames(styles.GoToWithInput, goToWithInputIsHide && styles.isHide);
 
-  /**
-   * из-за того, что используется хак для тачей в виде addTouchSupportForCssHover(),
-   * придётся отказаться от логики if/else и переключать видимость элементов по-старинке через css-классы.
-   * конструкция вида ```isHide && (<div></div>)``` удаляет элемент физически из DOM-а.
-   * и функция addTouchSupportForCssHover не может при инициализации приложения накинуть соответствующие обработчики.
-   *
-   * есть второй путь: при ре-рендере каждый раз запускать addTouchSupportForCssHover(),
-   * но мне кажется, что это будет слишком "дорого" и неудобно.
-   * возможно, вернусь к этому позже
-   * */
   return (
     <>
       <SwipeNotice
@@ -147,42 +135,52 @@ export const Nav = () => {
         onCancel={modalWindow.close}
       />
 
-      <div className={goToWithArrowsClassNames} inert={locked}>
-        <Item aria-label="Предыдущая страница" onClick={prevClickHandler}>
-          <ArrowLeft />
+      <div className={goToWithArrowsClassNames} inert={locked || !goToWithInputIsHide}>
+        <Item aria-label="Предыдущая страница" onClick={() => goPrevPage()}>
+          <ArrowLeft aria-hidden="true" />
         </Item>
 
-        <div className={styles.PageNumber} onClick={pageNumberClickHandler}>
+        <button
+          ref={pageNumberRef}
+          className={styles.PageNumber}
+          type="button"
+          aria-label={`Перейти к странице. Страница ${page} из ${pages}`}
+          onClick={() => setGoToWithInputIsHide(false)}
+        >
           {page} из {pages}
-        </div>
+        </button>
 
         <Item aria-label="Следующая страница" onClick={nextClickHandler}>
-          <ArrowRight />
+          <ArrowRight aria-hidden="true" />
         </Item>
       </div>
 
-      <div className={goToWithInputClassNames} inert={locked}>
+      <form
+        className={goToWithInputClassNames}
+        inert={locked || goToWithInputIsHide}
+        noValidate
+        onBlur={handleInputGroupBlur}
+        onKeyDown={handleInputGroupKey}
+        onSubmit={handleSubmit}
+      >
         <div className={styles.WrapperInput}>
           <input
             ref={inputRef}
-            onChange={inputChangeHandler}
-            onKeyDown={inputKeyDownHandler}
-            onBlur={inputBlurHandler}
+            aria-label="Номер страницы"
             className={styles.Input}
             type="number"
             min="0"
             inputMode="numeric"
             value={inputValue}
-            pattern="[0-9]"
             placeholder={page.toString()}
+            onChange={(event) => setInputValue(event.target.value)}
           />
         </div>
 
-        {/* onClick отрабатывает позже onBlur у input-а выше, поэтому используется onMouseDown */}
-        <button className={styles.Button} onMouseDown={buttonClickHandler}>
+        <button className={styles.Button} type="submit">
           Перейти
         </button>
-      </div>
+      </form>
     </>
   );
 };

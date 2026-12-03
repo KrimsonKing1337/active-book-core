@@ -30,6 +30,17 @@
   text-overflow: ellipsis;
 }
 
+.PageNumber,
+.DeleteIcon {
+  padding: 0;
+
+  color: inherit;
+
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
 .PageNumber {
   flex-shrink: 0;
   margin-left: 15px;

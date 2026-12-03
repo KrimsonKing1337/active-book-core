@@ -50,17 +50,27 @@ export const LineHeight = () => {
       <Label label="Межстрочный интервал" />
 
       <div className={styles.ItemsWrapper}>
-        <div className={minusItemClassNames} onClick={minusClickHandler}>
+        <button
+          className={minusItemClassNames}
+          type="button"
+          aria-label="Уменьшить межстрочный интервал"
+          onClick={minusClickHandler}
+        >
           -
-        </div>
+        </button>
 
         <div className={valueItemClassNames}>
           {currentValueLabel}
         </div>
 
-        <div className={plusItemClassNames} onClick={plusClickHandler}>
+        <button
+          className={plusItemClassNames}
+          type="button"
+          aria-label="Увеличить межстрочный интервал"
+          onClick={plusClickHandler}
+        >
           +
-        </div>
+        </button>
       </div>
     </div>
   );

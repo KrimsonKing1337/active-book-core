@@ -38,3 +38,9 @@
     margin-bottom: 0;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .Overflow {
+    transition: none;
+  }
+}

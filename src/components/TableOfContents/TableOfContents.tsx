@@ -15,7 +15,13 @@ export const TableOfContents = () => {
   const tableOfContents = useSelector(mainSelectors.tableOfContents);
 
   return (
-    <Overflow id="table-of-contents" isOpen={isOpen} onClose={close}>
+    <Overflow
+      id="table-of-contents"
+      role="region"
+      aria-label="Оглавление"
+      isOpen={isOpen}
+      onClose={close}
+    >
       <MenuHeader label="Оглавление" />
 
       <div className={styles.ItemsWrapper}>
