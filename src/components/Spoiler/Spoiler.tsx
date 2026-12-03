@@ -1,5 +1,5 @@
-import type { PropsWithChildren } from 'react';
 import {
+  type PropsWithChildren,
   useEffect,
   useId,
   useRef,
@@ -91,9 +91,9 @@ export const Spoiler = ({
       </button>
 
       <div
+        ref={contentRef}
         id={contentId}
         className={styles.Content}
-        ref={contentRef}
         inert={!isOpen}
       >
         <div>{children}</div>

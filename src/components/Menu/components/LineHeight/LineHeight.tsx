@@ -1,6 +1,5 @@
 import classNames from 'classnames';
 
-
 import { useDispatch, useSelector } from '@store';
 import { configActions, configSelectors } from '@store/config';
 
@@ -19,6 +18,7 @@ const getClassNames = (className: string) => {
 
 export const LineHeight = () => {
   const dispatch = useDispatch();
+
   const lineHeight = useSelector(configSelectors.lineHeight);
 
   const dispatchSetLineHeight = (isMoreAction: boolean) => {

@@ -28,7 +28,9 @@ export const Item = ({
     current = 'page';
   }
 
-  const clickHandler = () => goToPage(targetPage);
+  const clickHandler = () => {
+    goToPage(targetPage);
+  };
 
   return (
     <button

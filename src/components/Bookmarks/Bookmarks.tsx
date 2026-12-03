@@ -22,6 +22,7 @@ export const Bookmarks = () => {
   const { bookmarks, setBookmarks } = useBookmarks();
 
   const page = useSelector(mainSelectors.page);
+
   const addButtonRef = useRef<HTMLButtonElement>(null);
 
   const addButtonClickHandler = () => {
@@ -36,6 +37,7 @@ export const Bookmarks = () => {
     newBookmarks.splice(index, 1);
 
     addButtonRef.current?.focus({ preventScroll: true });
+
     setBookmarks(newBookmarks);
   };
 

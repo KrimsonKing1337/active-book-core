@@ -1,7 +1,7 @@
 import {
-  type FocusEvent,
-  type FormEvent,
   type KeyboardEvent,
+  type ChangeEvent,
+  type FocusEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -66,6 +66,7 @@ export const Nav = () => {
 
     if (returnToPageNumber.current && !locked) {
       returnToPageNumber.current = false;
+
       pageNumberRef.current?.focus({ preventScroll: true });
     }
   }, [goToWithInputIsHide, locked]);
@@ -90,10 +91,11 @@ export const Nav = () => {
 
   const closePageInput = () => {
     returnToPageNumber.current = true;
+
     setGoToWithInputIsHide(true);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: ChangeEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     let pageNumber = parseInt(inputValue);
@@ -116,16 +118,25 @@ export const Nav = () => {
     }
   };
 
-  const handleInputGroupKey = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
+  const handleInputGroupKey = (e: KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+
       closePageInput();
     }
   };
 
-  const goToWithArrowsClassNames = classNames(styles.GoToWithArrows, !goToWithInputIsHide && styles.isHide);
-  const goToWithInputClassNames = classNames(styles.GoToWithInput, goToWithInputIsHide && styles.isHide);
+  const goToWithArrowsClassNames = classNames(styles.GoToWithArrows, {
+    [styles.isHide]: !goToWithInputIsHide,
+  });
+
+  const goToWithInputClassNames = classNames(styles.GoToWithArrows, {
+    [styles.isHide]: goToWithInputIsHide,
+  });
+
+  const goToButtonsAreInert = locked || !goToWithInputIsHide;
+  const goToFormIsInert = locked || goToWithInputIsHide;
 
   return (
     <>
@@ -135,7 +146,7 @@ export const Nav = () => {
         onCancel={modalWindow.close}
       />
 
-      <div className={goToWithArrowsClassNames} inert={locked || !goToWithInputIsHide}>
+      <div className={goToWithArrowsClassNames} inert={goToButtonsAreInert}>
         <Item aria-label="Предыдущая страница" onClick={() => goPrevPage()}>
           <ArrowLeft aria-hidden="true" />
         </Item>
@@ -157,7 +168,7 @@ export const Nav = () => {
 
       <form
         className={goToWithInputClassNames}
-        inert={locked || goToWithInputIsHide}
+        inert={goToFormIsInert}
         noValidate
         onBlur={handleInputGroupBlur}
         onKeyDown={handleInputGroupKey}
@@ -173,7 +184,7 @@ export const Nav = () => {
             inputMode="numeric"
             value={inputValue}
             placeholder={page.toString()}
-            onChange={(event) => setInputValue(event.target.value)}
+            onChange={(e) => setInputValue(e.target.value)}
           />
         </div>
 

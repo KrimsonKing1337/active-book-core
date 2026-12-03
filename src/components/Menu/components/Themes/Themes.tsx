@@ -2,7 +2,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 
 import { useDispatch, useSelector } from '@store';
-
 import { configActions, configSelectors } from '@store/config';
 
 import { Label } from '@components/Label';
@@ -47,6 +46,7 @@ export const Themes = () => {
           };
 
           const selected = activeTheme === themeName;
+          const ariaLabel = themeLabels[themeName] ?? themeName;
 
           return (
             <button
@@ -54,11 +54,13 @@ export const Themes = () => {
               type="button"
               style={style}
               className={styles.ThemesItem}
-              aria-label={themeLabels[themeName] ?? themeName}
+              aria-label={ariaLabel}
               aria-pressed={selected}
               onClick={() => clickHandler(themeName)}
             >
-              {selected && <FontAwesomeIcon aria-hidden="true" icon={faCheck} />}
+              {selected && (
+                <FontAwesomeIcon aria-hidden="true" icon={faCheck} />
+              )}
             </button>
           );
         })}
