@@ -120,7 +120,7 @@ test('persistent book root and existing page rendering in Chromium', async (cont
         const textLayer = await page.locator('#narrative').evaluate((element) => Number(getComputedStyle(element).zIndex));
         assert(backgroundLayer < textLayer, 'background is below the actual narrative');
 
-        const fontButton = page.locator('[data-welcome-tour-id="font"] > div').last();
+        const fontButton = page.getByRole('button', { name: 'Увеличить размер текста', exact: true });
         await fontButton.click();
         const fontScale = await page.locator('html').evaluate((element) => getComputedStyle(element)
           .getPropertyValue('--font-scale'));
