@@ -23,6 +23,7 @@ export const browserTests = [
   'readerDialogs/readerDialogs.browser.test.js',
   'readerDialogs/confirmDialogs.browser.test.js',
   'readerDialogs/readerNotices.browser.test.js',
+  'readerDialogs/readerKeyboard.browser.test.js',
   'storyWindows/storyWindows.browser.test.js',
   'storyWindows/windowHistory.browser.test.js',
   'storyDialog/storyDialog.browser.test.js',

@@ -64,14 +64,24 @@ export const Toggle = ({
     <div className={toggleClassNames} {...rest}>
       <Label label={label} />
 
-      <div className={styles.ItemsWrapper}>
-        <div className={itemOnClassNames} onClick={() => buttonClickHandler(true, onClickOn)}>
+      <div className={styles.ItemsWrapper} role="group" aria-label={label}>
+        <button
+          className={itemOnClassNames}
+          type="button"
+          aria-pressed={trueIsActive}
+          onClick={() => buttonClickHandler(true, onClickOn)}
+        >
           Вкл
-        </div>
+        </button>
 
-        <div className={itemOffClassNames} onClick={() => buttonClickHandler(false, onClickOff)}>
+        <button
+          className={itemOffClassNames}
+          type="button"
+          aria-pressed={!trueIsActive}
+          onClick={() => buttonClickHandler(false, onClickOff)}
+        >
           Выкл
-        </div>
+        </button>
       </div>
     </div>
   );

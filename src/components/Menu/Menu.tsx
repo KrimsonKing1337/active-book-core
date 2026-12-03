@@ -23,7 +23,13 @@ export const Menu = () => {
   const allPagesSeen = useSelector(mainSelectors.allPagesSeen);
 
   return (
-    <Overflow isOpen={isOpen} onClose={close}>
+    <Overflow
+      id="reader-settings"
+      role="region"
+      aria-label="Настройки"
+      isOpen={isOpen}
+      onClose={close}
+    >
       <MenuHeader label="Настройки" />
       <Volume />
       <Themes />

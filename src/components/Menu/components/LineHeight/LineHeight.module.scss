@@ -24,9 +24,14 @@
 
   &.isMinus,
   &.isPlus {
+    padding: 0;
+
+    color: inherit;
     font-size: vars.$fs-20;
     font-weight: bold;
 
+    background: transparent;
+    border: 0;
     cursor: pointer;
 
     @include mixins.hover-default;

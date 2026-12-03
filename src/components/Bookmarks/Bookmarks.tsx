@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import classNames from 'classnames';
 
 import { useSelector } from '@store';
@@ -21,6 +23,8 @@ export const Bookmarks = () => {
 
   const page = useSelector(mainSelectors.page);
 
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+
   const addButtonClickHandler = () => {
     setBookmarks([...bookmarks, page]);
   };
@@ -32,11 +36,19 @@ export const Bookmarks = () => {
 
     newBookmarks.splice(index, 1);
 
+    addButtonRef.current?.focus({ preventScroll: true });
+
     setBookmarks(newBookmarks);
   };
 
   return (
-    <Overflow id="bookmarks" isOpen={isOpen} onClose={close}>
+    <Overflow
+      id="bookmarks"
+      role="region"
+      aria-label="Закладки"
+      isOpen={isOpen}
+      onClose={close}
+    >
       <MenuHeader label="Закладки" />
 
       <div className={styles.ItemsWrapper}>
@@ -48,7 +60,7 @@ export const Bookmarks = () => {
       </div>
 
       <div className={styles.Footer}>
-        <button className={buttonAddClassNames} onClick={addButtonClickHandler}>
+        <button ref={addButtonRef} className={buttonAddClassNames} onClick={addButtonClickHandler}>
           Добавить
         </button>
 

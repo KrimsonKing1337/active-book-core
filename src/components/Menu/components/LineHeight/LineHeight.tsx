@@ -1,6 +1,5 @@
 import classNames from 'classnames';
 
-
 import { useDispatch, useSelector } from '@store';
 import { configActions, configSelectors } from '@store/config';
 
@@ -19,6 +18,7 @@ const getClassNames = (className: string) => {
 
 export const LineHeight = () => {
   const dispatch = useDispatch();
+
   const lineHeight = useSelector(configSelectors.lineHeight);
 
   const dispatchSetLineHeight = (isMoreAction: boolean) => {
@@ -50,17 +50,27 @@ export const LineHeight = () => {
       <Label label="Межстрочный интервал" />
 
       <div className={styles.ItemsWrapper}>
-        <div className={minusItemClassNames} onClick={minusClickHandler}>
+        <button
+          className={minusItemClassNames}
+          type="button"
+          aria-label="Уменьшить межстрочный интервал"
+          onClick={minusClickHandler}
+        >
           -
-        </div>
+        </button>
 
         <div className={valueItemClassNames}>
           {currentValueLabel}
         </div>
 
-        <div className={plusItemClassNames} onClick={plusClickHandler}>
+        <button
+          className={plusItemClassNames}
+          type="button"
+          aria-label="Увеличить межстрочный интервал"
+          onClick={plusClickHandler}
+        >
           +
-        </div>
+        </button>
       </div>
     </div>
   );

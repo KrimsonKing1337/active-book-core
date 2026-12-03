@@ -62,7 +62,7 @@ export const Volume = () => {
     },
     {
       id: 'sfx',
-      label: 'SFX',
+      label: 'Звуковые эффекты',
       value: sfxVolume,
       onChange: sfxChangeHandler,
     },
@@ -96,6 +96,7 @@ export const Volume = () => {
 
             <Slider
               className={styles.Slider}
+              label={label}
               value={value}
               onChange={onChange}
               onAfterChange={afterChangeHandler}

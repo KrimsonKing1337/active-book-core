@@ -1,6 +1,7 @@
-import type { PropsWithChildren } from 'react';
 import {
+  type PropsWithChildren,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react';
@@ -29,6 +30,7 @@ export const Spoiler = ({
   }, [isOpenDefault]);
 
   const contentRef = useRef<HTMLDivElement>(null);
+  const contentId = useId();
 
   const buttonText = isOpen ? 'Закрыть' : 'Раскрыть';
   const buttonLabel = label ? label : buttonText;
@@ -78,11 +80,22 @@ export const Spoiler = ({
 
   return (
     <div className={styles.Spoiler} {...rest}>
-      <div className={styles.Button} onClick={buttonClickHandler}>
+      <button
+        className={styles.Button}
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={contentId}
+        onClick={buttonClickHandler}
+      >
         {buttonLabel}
-      </div>
+      </button>
 
-      <div className={styles.Content} ref={contentRef}>
+      <div
+        ref={contentRef}
+        id={contentId}
+        className={styles.Content}
+        inert={!isOpen}
+      >
         <div>{children}</div>
       </div>
     </div>

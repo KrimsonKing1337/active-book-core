@@ -3,6 +3,7 @@ import type { HTMLAttributes, PropsWithChildren } from 'react';
 import {
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
 } from 'react';
 
@@ -12,7 +13,6 @@ import { useStore } from '@store';
 
 import { useAppMode } from '@components/App/AppModeContext';
 import { StoryWindowSessionContext } from '@components/StoryWindowHost/context';
-import { getNarrativeElement } from '@components/StoryShell/components/Narrative/utils';
 
 import * as styles from './Overflow.module.scss';
 
@@ -41,7 +41,7 @@ export const Overflow = ({
     }
 
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         onClose();
       }
     };
@@ -57,31 +57,43 @@ export const Overflow = ({
     onClose,
   ]);
 
-  useEffect(() => {
-    if (!isOpen || appMode !== 'reader') {
+  useLayoutEffect(() => {
+    const panel = overflowRef.current;
+
+    if (!panel || !isOpen || appMode !== 'reader') {
       return;
     }
 
     const opener = document.activeElement;
 
-    overflowRef.current?.focus();
+    panel.focus({ preventScroll: true });
 
     return () => {
-      const state = store.getState();
-      const { windows } = state;
+      const { windows } = store.getState();
 
       if (windows.sessionId !== sessionId || windows.activeWindow) {
         return;
       }
 
-      const selectors = ['[inert]', '[data-book-window-open="false"]'];
-      const selectorsJoined = selectors.join(', ');
+      const focused = document.activeElement;
 
-      if (opener instanceof HTMLElement && opener.isConnected && !opener.closest(selectorsJoined)) {
-        opener.focus();
-      } else {
-        getNarrativeElement()?.focus();
+      if (focused && focused !== document.body && !panel.contains(focused)) {
+        return;
       }
+
+      const hasOpener = opener instanceof HTMLElement
+        && opener !== document.body
+        && opener !== document.documentElement;
+
+      if (hasOpener && opener.isConnected && !opener.closest('[inert]')) {
+        opener.focus({ preventScroll: true });
+
+        if (document.activeElement === opener) {
+          return;
+        }
+      }
+
+      document.getElementById('narrative')?.focus({ preventScroll: true });
     };
   }, [
     appMode,
@@ -100,9 +112,10 @@ export const Overflow = ({
     <div
       ref={overflowRef}
       className={overflowClassNames}
-      tabIndex={0}
-      data-book-window-open={isOpen}
       {...etc}
+      tabIndex={-1}
+      inert={!isOpen}
+      data-book-window-open={isOpen}
     >
       {children}
     </div>
