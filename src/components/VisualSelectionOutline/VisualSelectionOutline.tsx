@@ -7,6 +7,8 @@ import type { VisualSurfaceItem } from '@components/VisualSurfaces';
 import { useStoryRegions } from '@components/StoryRegionsProvider';
 import { useBookApplicationSurface } from '@components/BookApplicationSurface/context';
 
+import { readLocalBorderBox } from './utils';
+
 import * as styles from './VisualSelectionOutline.module.scss';
 
 type Outline = {
@@ -38,13 +40,14 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
   const scrollViewPort = elements.narrativeViewport;
 
   useLayoutEffect(() => {
-    if (hidden || !element || !root) {
+    if (hidden || !element || !root || !selectionHost) {
       setOutline(null);
 
       return;
     }
 
     let frame: number | null = null;
+    let observedRootSize: ResizeObserverSize | undefined;
 
     const measure = () => {
       frame = null;
@@ -57,16 +60,28 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
 
       const bounds = element.getBoundingClientRect();
       const rootBounds = root.getBoundingClientRect();
+      const rootStyle = getComputedStyle(root);
+      const localSize = readLocalBorderBox(rootStyle, observedRootSize);
+      const hasLocalArea = localSize.width > 0 && localSize.height > 0;
 
-      if (!root.offsetWidth || !root.offsetHeight || !rootBounds.width || !rootBounds.height) {
+      if (!hasLocalArea || !rootBounds.width || !rootBounds.height) {
         setOutline(null);
 
         return;
       }
 
-      // DOM rectangles include an axis-aligned embed scale; CSS positions are local.
-      const scaleX = rootBounds.width / root.offsetWidth;
-      const scaleY = rootBounds.height / root.offsetHeight;
+      // The observed border box is in layout coordinates. The DOM rectangle includes the embed scale.
+      const scaleX = rootBounds.width / localSize.width;
+      const scaleY = rootBounds.height / localSize.height;
+      const hostBounds = selectionHost.getBoundingClientRect();
+      let originX = hostBounds.left;
+      let originY = hostBounds.top;
+
+      if (selectionHost === root) {
+        // With no application host, the padding edge of the story is the positioning origin.
+        originX += parseFloat(rootStyle.borderLeftWidth) * scaleX;
+        originY += parseFloat(rootStyle.borderTopWidth) * scaleY;
+      }
 
       let left = bounds.left;
       let top = bounds.top;
@@ -83,8 +98,8 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
       }
 
       setOutline({
-        left: (left - rootBounds.left) / scaleX - root.clientLeft,
-        top: (top - rootBounds.top) / scaleY - root.clientTop,
+        left: (left - originX) / scaleX,
+        top: (top - originY) / scaleY,
         width: Math.max(0, right - left) / scaleX,
         height: Math.max(0, bottom - top) / scaleY,
         borderRadius: getComputedStyle(element).borderRadius,
@@ -95,13 +110,24 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
       frame ??= requestAnimationFrame(measure);
     };
 
-    const observer = new ResizeObserver(schedule);
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === root) {
+          observedRootSize = entry.borderBoxSize[0];
+        }
+      }
 
-    observer.observe(element);
-    observer.observe(root);
+      schedule();
+    });
+
+    observer.observe(root, { box: 'border-box' });
+
+    if (element !== root) {
+      observer.observe(element, { box: 'border-box' });
+    }
 
     if (region === 'narrativeContent' && scrollViewPort) {
-      observer.observe(scrollViewPort);
+      observer.observe(scrollViewPort, { box: 'border-box' });
     }
 
     root.addEventListener('scroll', schedule, true);
@@ -122,6 +148,7 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
   }, [
     element,
     root,
+    selectionHost,
     scrollViewPort,
     region,
     hidden,

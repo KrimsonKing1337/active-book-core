@@ -95,3 +95,109 @@ test('new selection snapshots refresh position and radius without a size change'
     return getComputedStyle(element).borderRadius;
   }), '20px');
 });
+
+const readEdges = () => {
+  const edges = (selector) => {
+    const element = document.querySelector(selector);
+    if (!element) {
+      return null;
+    }
+
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+
+    return [left, top, right, bottom];
+  };
+
+  return {
+    selection: edges('[data-visual-selection]'),
+    viewport: edges('[data-testid="viewport"]'),
+  };
+};
+
+const assertMatchingEdges = async (page, tolerance = 0) => {
+  const { selection, viewport } = await page.evaluate(readEdges);
+  assert(selection, 'selection outline is mounted');
+  const sides = [
+    'left',
+    'top',
+    'right',
+    'bottom',
+  ];
+
+  for (const [index, side] of sides.entries()) {
+    const delta = Math.abs(selection[index] - viewport[index]);
+    assert(delta <= tolerance, `${side}: ${selection[index]} != ${viewport[index]} (delta ${delta})`);
+  }
+};
+
+test('integer and fractional border boxes match all four unscaled edges', async (context) => {
+  const page = await openOutline(context);
+  const root = page.locator('[data-book-application]');
+  const viewport = page.getByTestId('viewport');
+
+  await assertMatchingEdges(page);
+  await root.evaluate((element) => {
+    Object.assign(element.style, {
+      boxSizing: 'content-box',
+      width: '600.171875px',
+      height: '500.375px',
+      padding: '7.25px 3.5px',
+      border: '3px solid transparent',
+    });
+  });
+  await viewport.evaluate((element) => {
+    element.style.height = '260.171875px';
+    element.style.top = '40.375px';
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await assertMatchingEdges(page);
+
+  await root.evaluate((element) => {
+    element.style.borderWidth = '8px';
+    element.style.height = '480.75px';
+    element.style.width = '414.625px';
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await assertMatchingEdges(page);
+});
+
+test('fractional edges stay aligned after ancestor scaling, hiding and remount', async (context) => {
+  const page = await openOutline(context, 'width=600.171875&height=500.375');
+  const root = page.locator('[data-book-application]');
+  const outline = page.locator('[data-visual-selection]');
+
+  await assertMatchingEdges(page);
+  await page.locator('#root').evaluate((element) => {
+    element.style.transformOrigin = 'top left';
+    element.style.transform = 'scale(0.75, 1.25)';
+  });
+  await assertMatchingEdges(page);
+
+  await root.evaluate((element) => {
+    element.style.boxSizing = 'border-box';
+    element.style.padding = '5.25px';
+    element.style.border = '2px solid transparent';
+    element.style.display = 'none';
+  });
+  await outline.waitFor({ state: 'detached' });
+  await root.evaluate((element) => {
+    element.style.display = '';
+  });
+  await outline.waitFor();
+  await assertMatchingEdges(page);
+
+  await page.getByRole('button', { name: 'Toggle selection' }).click();
+  await outline.waitFor({ state: 'detached' });
+  await page.locator('#root').evaluate((element) => {
+    element.style.transform = 'scale(0.85, 1.1)';
+  });
+  await page.getByRole('button', { name: 'Toggle selection' }).click();
+  await outline.waitFor();
+
+  // The far edge adds two independently quantized layout lengths (inset and size).
+  // Allow two Chromium layout units after scaling, plus one float32 ULP below 2048 CSS px.
+  const layoutTolerance = 2 * 1.1 / 64;
+  const rectangleTolerance = 2 ** -13;
+
+  await assertMatchingEdges(page, layoutTolerance + rectangleTolerance);
+});
