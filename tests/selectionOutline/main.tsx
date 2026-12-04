@@ -11,10 +11,18 @@ import type { VisualSurfaceItem } from '../../src/components/VisualSurfaces';
 
 const Regions = () => {
   const { refs, elements } = useStoryRegions();
-  const [width, setWidth] = useState(600);
+  const params = new URLSearchParams(location.search);
+  const [width, setWidth] = useState(() => Number(params.get('width') ?? 600));
   const [top, setTop] = useState(40);
   const [region, setRegion] = useState<VisualRegion>('narrativeContent');
-  const scale = Number(new URLSearchParams(location.search).get('scale') ?? '1');
+  const [isSelected, setIsSelected] = useState(true);
+  const scale = params.get('scale');
+  let transform: string | undefined;
+
+  if (scale) {
+    transform = `scale(${scale})`;
+  }
+  const height = Number(params.get('height') ?? 500);
   const item: VisualSurfaceItem = {
     id: 'selected',
     placement: { region },
@@ -47,14 +55,18 @@ const Regions = () => {
         Move region without resizing
       </button>
 
+      <button type="button" onClick={() => setIsSelected((current) => !current)}>
+        Toggle selection
+      </button>
+
       <BookApplicationSurface
         style={{
           position: 'absolute',
           left: 120,
           top: 100,
           width,
-          height: 500,
-          transform: `scale(${scale})`,
+          height,
+          transform,
           transformOrigin: 'top left',
         }}
       >
@@ -85,7 +97,9 @@ const Regions = () => {
           </div>
         </div>
 
-        <VisualSelectionOutline item={item} />
+        {isSelected && (
+          <VisualSelectionOutline item={item} />
+        )}
       </BookApplicationSurface>
     </>
   );
