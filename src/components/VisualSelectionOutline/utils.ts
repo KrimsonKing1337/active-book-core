@@ -1,4 +1,7 @@
-export const readLocalBorderBox = (style: CSSStyleDeclaration, observedSize?: ResizeObserverSize) => {
+export const readLocalBorderBox = (
+  style: CSSStyleDeclaration,
+  observedSize?: ResizeObserverSize,
+) => {
   if (observedSize) {
     const { inlineSize, blockSize } = observedSize;
 
@@ -14,10 +17,13 @@ export const readLocalBorderBox = (style: CSSStyleDeclaration, observedSize?: Re
   let height = parseFloat(style.height);
 
   if (style.boxSizing !== 'border-box') {
-    width += parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
-      + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
-    height += parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
-      + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    const paddingWidth = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const paddingHeight = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const borderWidth = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+    const borderHeight = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+
+    width += paddingWidth + borderWidth;
+    height += paddingHeight + borderHeight;
   }
 
   return { width, height };
