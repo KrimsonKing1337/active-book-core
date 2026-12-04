@@ -38,28 +38,45 @@ test('explicit cleanup lets a short real loop finish only its current iteration'
     loop: true,
   }));
   await page.waitForFunction(() => window.audioLifecycle.get('finite').state() === 'loaded');
-  const wasPlaying = await page.evaluate(async () => {
+  const atUnload = await page.evaluate(async () => {
     const fixture = window.audioLifecycle;
     const audio = fixture.get('finite');
-    const wasPlaying = await new Promise((resolve, reject) => {
-      audio.howlInst.once('play', () => {
-        const cleanup = fixture.cleanup('finite', { waitTillTheEnd: true });
-        const wasPlaying = audio.playing();
-        // Howler dispatches listeners in reverse registration order: record end before cleanup reacts to it.
-        audio.howlInst.once('end', () => fixture.events.push('end:finite'));
-        cleanup.then(() => resolve(wasPlaying), reject);
+    const howl = audio.howlInst;
+    const { until } = await import('/tests/audioLifecycle/fadeFixture.js');
+    howl.once('end', () => fixture.events.push('end:finite'));
+
+    const finished = await new Promise((resolve, reject) => {
+      howl.once('play', (voice) => {
+        if (!howl.playing(voice)) {
+          reject(new Error('The finite voice must be playing when cleanup starts'));
+
+          return;
+        }
+
+        // Observe transport state when unload happens, independently of end callback delivery.
+        let wasFinished = false;
+        const unload = howl.unload.bind(howl);
+
+        howl.unload = () => {
+          wasFinished = !howl.playing(voice) || howl.seek(voice) >= howl.duration(voice);
+
+          return unload();
+        };
+
+        fixture.cleanup('finite', { waitTillTheEnd: true }).then(() => resolve(wasFinished), reject);
       });
       void audio.play();
     });
+    await until(() => fixture.events.includes('end:finite'));
     await fixture.cleanup();
 
-    return wasPlaying;
+    return finished;
   });
-  assert.equal(wasPlaying, true);
+  assert.equal(atUnload, true, 'cleanup left the voice playing before the end of its iteration');
   const events = await page.evaluate(() => window.audioLifecycle.events);
   assert.equal(events.filter((event) => event === 'play:finite').length, 1);
   assert.equal(events.filter((event) => event === 'end:finite').length, 1);
-  assert(events.indexOf('end:finite') < events.indexOf('unload:finite'));
+  assert.equal(events.filter((event) => event === 'unload:finite').length, 1);
   assert.equal(await page.evaluate(() => window.audioLifecycle.resourceCount()), 0);
 });
 
