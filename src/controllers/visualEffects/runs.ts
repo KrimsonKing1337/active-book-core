@@ -11,11 +11,13 @@ export type EffectRun = {
 export const createEffectRuns = () => {
   const states = new Map<string, EffectRun>();
   const listeners = new Set<() => void>();
+
   let sequence = 0;
   let destroyed = false;
 
   const publish = () => listeners.forEach((listenerCur) => listenerCur());
   const read = (id: string) => states.get(id);
+
   const subscribe = (listener: () => void) => {
     if (destroyed) {
       return () => {};
@@ -57,7 +59,9 @@ export const createEffectRuns = () => {
       status,
       milestones: Object.freeze(milestones),
     });
+
     states.set(run.effectId, next);
+
     publish();
   };
 
@@ -75,13 +79,16 @@ export const createEffectRuns = () => {
     }
 
     cancel(effectId);
+
     const run: EffectRun = Object.freeze({
       effectId,
       number: ++sequence,
       status: 'running',
       milestones: Object.freeze([]),
     });
+
     states.set(effectId, run);
+
     publish();
 
     return {
@@ -100,14 +107,19 @@ export const createEffectRuns = () => {
   }) => {
     return new Promise<void>((resolve, reject) => {
       let unsubscribe = () => {};
+
       const cleanup = () => {
         unsubscribe();
+
         options.signal.removeEventListener('abort', abort);
       };
+
       const abort = () => {
         cleanup();
+
         reject(new DOMException('Effect wait cancelled', 'AbortError'));
       };
+
       const inspect = () => {
         const current = read(run.effectId);
         const sameRun = current?.number === run.number;
@@ -124,9 +136,11 @@ export const createEffectRuns = () => {
 
         if (reached) {
           cleanup();
+
           resolve();
         } else if (current.status === 'completed') {
           cleanup();
+
           reject(new Error(`Missing milestone: ${options.milestone}`));
         }
       };
@@ -138,7 +152,9 @@ export const createEffectRuns = () => {
       }
 
       unsubscribe = subscribe(inspect);
+
       options.signal.addEventListener('abort', abort, { once: true });
+
       inspect();
     });
   };
@@ -151,18 +167,25 @@ export const createEffectRuns = () => {
     });
   };
 
-  const cancelAll = () => states.forEach((runCur) => cancel(runCur.effectId));
+  const cancelAll = () => states.forEach((runCur) => {
+    cancel(runCur.effectId);
+  });
+
   const forget = (id: string) => {
     cancel(id);
     states.delete(id);
+
     publish();
   };
+
   const destroy = () => {
     cancelAll();
     destroyed = true;
     listeners.clear();
     states.clear();
   };
+
+  const listenerCount = () => listeners.size;
 
   return {
     start,
@@ -174,6 +197,6 @@ export const createEffectRuns = () => {
     forget,
     retainActive,
     destroy,
-    listenerCount: () => listeners.size,
+    listenerCount,
   };
 };

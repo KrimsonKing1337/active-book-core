@@ -40,7 +40,9 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
   const scrollViewPort = elements.narrativeViewport;
 
   useLayoutEffect(() => {
-    if (hidden || !element || !root || !selectionHost) {
+    const nothingToOutline = !element || !root || !selectionHost;
+
+    if (hidden || nothingToOutline) {
       setOutline(null);
 
       return;
@@ -62,6 +64,7 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
       const rootBounds = root.getBoundingClientRect();
       const rootStyle = getComputedStyle(root);
       const localSize = readLocalBorderBox(rootStyle, observedRootSize);
+
       const hasLocalArea = localSize.width > 0 && localSize.height > 0;
 
       if (!hasLocalArea || !rootBounds.width || !rootBounds.height) {
@@ -73,7 +76,9 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
       // The observed border box is in layout coordinates. The DOM rectangle includes the embed scale.
       const scaleX = rootBounds.width / localSize.width;
       const scaleY = rootBounds.height / localSize.height;
+
       const hostBounds = selectionHost.getBoundingClientRect();
+
       let originX = hostBounds.left;
       let originY = hostBounds.top;
 
@@ -83,26 +88,32 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
         originY += parseFloat(rootStyle.borderTopWidth) * scaleY;
       }
 
-      let left = bounds.left;
-      let top = bounds.top;
-      let right = bounds.right;
-      let bottom = bounds.bottom;
+      let boundLeft = bounds.left;
+      let boundTop = bounds.top;
+      let boundRight = bounds.right;
+      let boundBottom = bounds.bottom;
 
       if (region === 'narrativeContent' && scrollViewPort) {
         const clip = scrollViewPort.getBoundingClientRect();
 
-        left = Math.max(left, clip.left);
-        top = Math.max(top, clip.top);
-        right = Math.min(right, clip.right);
-        bottom = Math.min(bottom, clip.bottom);
+        boundLeft = Math.max(boundLeft, clip.left);
+        boundTop = Math.max(boundTop, clip.top);
+        boundRight = Math.min(boundRight, clip.right);
+        boundBottom = Math.min(boundBottom, clip.bottom);
       }
 
+      const left = (boundLeft - originX) / scaleX;
+      const top = (boundTop - originY) / scaleY;
+      const width = Math.max(0, boundRight - boundLeft) / scaleX;
+      const height = Math.max(0, boundBottom - boundTop) / scaleY;
+      const { borderRadius } = getComputedStyle(element);
+
       setOutline({
-        left: (left - originX) / scaleX,
-        top: (top - originY) / scaleY,
-        width: Math.max(0, right - left) / scaleX,
-        height: Math.max(0, bottom - top) / scaleY,
-        borderRadius: getComputedStyle(element).borderRadius,
+        left,
+        top,
+        width,
+        height,
+        borderRadius,
       });
     };
 
