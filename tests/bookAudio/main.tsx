@@ -76,7 +76,13 @@ store.subscribe(() => {
   for (const audio of Object.values(audioInstances)) {
     if (audio && !observed.has(audio)) {
       observed.add(audio);
-      audio.howlInst.on('play', () => plays.push(audio.id));
+      // Howler's play event also fires at every Web Audio loop boundary.
+      const onPlay = audio.onPlay;
+
+      audio.onPlay = () => {
+        onPlay();
+        plays.push(audio.id);
+      };
     }
   }
 });
