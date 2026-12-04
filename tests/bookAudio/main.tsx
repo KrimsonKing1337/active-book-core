@@ -81,6 +81,12 @@ store.subscribe(() => {
   }
 });
 
+let initialPageId = 'one';
+
+if (mode === 'commands') {
+  initialPageId = 'four';
+}
+
 const root = createRoot(document.getElementById('root')!);
 Object.assign(window, {
   audioLifecycle: { howler: Howler },
@@ -88,6 +94,7 @@ Object.assign(window, {
     close: () => root.unmount(),
     navigate: (page: number) => store.dispatch(mainActions.setPage(page)),
     visit: () => store.getState().main.visit,
+    subscribe: store.subscribe,
     get: (id: string) => store.getState().audioEffects.audioInstances[id],
     plays,
   },
@@ -98,7 +105,7 @@ root.render(
     <StoreProvider>
       <AppWrapper
         storyPages={['one', 'two', 'three', 'four'].map((id) => ({ id, content: <p>{id}</p> }))}
-        initialPageId="one"
+        initialPageId={initialPageId}
         audioDescriptions={audioDescriptions}
         config={{ id: 'book-audio', pages: 4, defaultTheme: 'dark' }}
         tableOfContents={[]}
