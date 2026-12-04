@@ -118,20 +118,32 @@ test('real Background and Frame renderers use the book session in Chromium', asy
       await page.getByText('1 из 6', { exact: true }).waitFor();
       assert.equal(await page.getByTestId('range-frame-state').getAttribute('data-instance'), firstToken);
 
-      const playedTime = await video.evaluate((element) => element.currentTime);
       await navigate(page, 3);
       assert.equal(await effect(page, 'range-frame').count(), 0);
       assert.equal(await video.evaluate((element) => element.isConnected), false);
       assert.equal(await image.evaluate((element) => element.isConnected), false);
       assert.equal(await video.evaluate((element) => element.paused && !element.getAttribute('src')), true);
       assert.equal(await page.evaluate(() => window.realVisual.effects.getController('range-frame')), undefined);
+      await page.evaluate(() => {
+        // Read the replacement at initialization, before its playback clock can advance or wrap.
+        window.rangeVideoStart = null;
+        const recordStart = ({ target }) => {
+          if (!(target instanceof HTMLVideoElement) || !target.closest('[data-effect-id="range-video"]')) {
+            return;
+          }
+
+          document.removeEventListener('loadedmetadata', recordStart, true);
+          window.rangeVideoStart = target.currentTime;
+        };
+
+        document.addEventListener('loadedmetadata', recordStart, true);
+      });
       await navigate(page, 4);
       assert.notEqual(await page.getByTestId('range-frame-state').getAttribute('data-instance'), firstToken);
       assert.equal(await page.getByTestId('range-frame-state').textContent(), '0');
       assert.equal(await video.evaluate((element) => element === document.querySelector('[data-effect-id="range-video"] video')), false);
-      assert(await effect(page, 'range-video').locator('video').evaluate((element, previous) => {
-        return element.currentTime < previous;
-      }, playedTime), 'reentry starts a fresh video');
+      await page.waitForFunction(() => window.rangeVideoStart !== null);
+      assert.equal(await page.evaluate(() => window.rangeVideoStart), 0, 'reentry starts a fresh video');
       await navigate(page, 1);
       await page.evaluate(() => window.setRealPageCount(1));
       await page.getByText('1 из 1', { exact: true }).waitFor();
