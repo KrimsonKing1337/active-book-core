@@ -72,7 +72,7 @@ export const Nav = () => {
   }, [goToWithInputIsHide, locked]);
 
   const modalConfirmHandler = () => {
-    modalsWereShowed.set(id, Flags.swipes, true);
+    modalsWereShowed.set(id, { name: Flags.swipes, value: true });
 
     modalWindow.close();
   };

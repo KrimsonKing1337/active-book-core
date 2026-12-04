@@ -28,7 +28,10 @@ export const createEffectRuns = () => {
     };
   };
 
-  const change = (run: EffectRun, status: RunStatus, milestone?: string) => {
+  const change = (run: EffectRun, { status, milestone }: {
+    status: RunStatus;
+    milestone?: string;
+  }) => {
     const current = states.get(run.effectId);
 
     const active = current?.status === 'running' || current?.status === 'paused';
@@ -37,15 +40,18 @@ export const createEffectRuns = () => {
       return;
     }
 
-    if (milestone && current.milestones.includes(milestone)) {
+    let milestones = current.milestones;
+
+    if (milestone) {
+      if (milestones.includes(milestone)) {
+        return;
+      }
+
+      milestones = [...milestones, milestone];
+    } else if (current.status === status) {
       return;
     }
 
-    if (!milestone && current.status === status) {
-      return;
-    }
-
-    const milestones = milestone ? [...current.milestones, milestone] : current.milestones;
     const next = Object.freeze({
       ...current,
       status,
@@ -59,7 +65,7 @@ export const createEffectRuns = () => {
     const current = read(id);
 
     if (current) {
-      change(current, 'cancelled');
+      change(current, { status: 'cancelled' });
     }
   };
 
@@ -80,11 +86,11 @@ export const createEffectRuns = () => {
 
     return {
       key: run,
-      milestone: (name: string) => change(run, 'running', name),
-      complete: () => change(run, 'completed'),
-      cancel: () => change(run, 'cancelled'),
-      pause: () => change(run, 'paused'),
-      resume: () => change(run, 'running'),
+      milestone: (name: string) => change(run, { status: 'running', milestone: name }),
+      complete: () => change(run, { status: 'completed' }),
+      cancel: () => change(run, { status: 'cancelled' }),
+      pause: () => change(run, { status: 'paused' }),
+      resume: () => change(run, { status: 'running' }),
     };
   };
 

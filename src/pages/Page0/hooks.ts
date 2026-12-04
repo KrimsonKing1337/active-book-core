@@ -17,7 +17,7 @@ export const useCameraNotice = () => {
   const confirm = () => {
     window.forceClose();
 
-    modalsWereShowed.set(id, ModalsFlags.usingCamera, true);
+    modalsWereShowed.set(id, { name: ModalsFlags.usingCamera, value: true });
   };
 
   return {

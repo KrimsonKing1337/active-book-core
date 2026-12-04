@@ -18,7 +18,12 @@ const get = (id: string, name: Flags) => {
   return modals[name];
 };
 
-const set = (id: string, name: Flags, value: boolean) => {
+type ModalFlagUpdate = {
+  name: Flags;
+  value: boolean;
+};
+
+const set = (id: string, { name, value }: ModalFlagUpdate) => {
   const values = localStorageGet(id, key);
 
   let newValues = {
