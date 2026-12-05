@@ -4,7 +4,10 @@ import classNames from 'classnames';
 
 import { useVibration } from '@hooks/effects/vibration';
 
-import { Segment, P } from '@components';
+// The @components barrel re-exports WelcomeTour, which imports Segments via its components barrel.
+import { Segment } from '@components/Segment';
+// The @components barrel re-exports WelcomeTour, which imports Segments via its components barrel.
+import { P } from '@components/Typography/P';
 
 import * as styles from './Segments.module.scss';
 

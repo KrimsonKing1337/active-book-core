@@ -3,7 +3,10 @@ import { mainSelectors } from '@store/main';
 
 import { useReaderWindow } from '@components/StoryWindowHost/hooks';
 
-import { Overflow, MenuHeader } from '@components';
+// The @components barrel re-exports TableOfContents, so importing through it creates a cycle.
+import { Overflow } from '@components/Overflow';
+// The @components barrel re-exports TableOfContents, so importing through it creates a cycle.
+import { MenuHeader } from '@components/MenuHeader';
 
 import { Item } from './Item';
 
