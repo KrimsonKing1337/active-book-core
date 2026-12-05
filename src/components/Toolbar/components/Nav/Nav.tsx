@@ -20,7 +20,8 @@ import { useReaderNavigation } from '@hooks/control/useReaderNavigation';
 import { useReaderWindow } from '@components/StoryWindowHost/hooks';
 import { useAppMode } from '@components/App/AppModeContext';
 
-import { Item } from '@components/Toolbar/components';
+// The Toolbar/components barrel re-exports Nav, so importing through it creates a cycle.
+import { Item } from '@components/Toolbar/components/Item';
 
 import { Flags, modalsWereShowed } from '@utils/localStorage/modalsWereShowed';
 
