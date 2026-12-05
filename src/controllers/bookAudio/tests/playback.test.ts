@@ -173,6 +173,26 @@ test.each(['pause', 'stop'] as const)('%s cancels the delayed start while preser
   expect(audio.playing()).toBe(true);
 });
 
+test.each(['pause', 'stop'] as const)('%s invalidates an already queued autoplay callback', async (command) => {
+  owner.configure([range('effect', { autoPlay: 'onRangeEnter', delay: 100 })], true);
+  const audio = get('effect');
+  const request = jest.spyOn(audio, 'requestPlayback');
+  const timer = jest.spyOn(globalThis, 'setTimeout');
+  present();
+  const scheduled = timer.mock.calls.find(([, delay]) => delay === 100);
+  const callback = scheduled?.[0];
+
+  if (typeof callback !== 'function') {
+    throw new Error('The delayed autoplay callback was not scheduled');
+  }
+
+  await audio[command]();
+  await advance(100);
+  callback();
+  expect(request).not.toHaveBeenCalled();
+  expect(audio.playing()).toBe(false);
+});
+
 test('a manual play before delay consumes the pending automatic start', async () => {
   owner.configure([range('effect', { autoPlay: 'onRangeEnter', delay: 100 })], true);
   const audio = get('effect');

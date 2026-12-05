@@ -181,14 +181,40 @@ test('waitTillTheEnd restores the loop on re-entry and finishes the current iter
 test('manual pause cancels the delayed automatic start and reentry preserves a manual stop fade', async (context) => {
   const page = await openBook(context, 'commands');
   const result = await page.evaluate(async () => {
-    const { until, wait } = await import('/tests/audioLifecycle/fadeFixture.js');
+    const { until } = await import('/tests/audioLifecycle/fadeFixture.js');
     const book = window.bookAudio;
-    const audio = book.get('range');
-    await audio.pause();
-    await wait(1100);
+    const previousVisit = book.visit().id;
+
+    // Pause on presentation, before test-driver latency can spend the autoplay delay.
+    const paused = new Promise((resolve, reject) => {
+      const unsubscribe = book.subscribe(() => {
+        const visit = book.visit();
+
+        if (!visit || visit.id === previousVisit || visit.presentedAt === null) {
+          return;
+        }
+
+        unsubscribe();
+        queueMicrotask(() => {
+          const audio = book.get('range');
+          const startAt = visit.presentedAt + 1000;
+          const pausedBeforeDeadline = performance.now() < startAt;
+
+          audio.pause().then(() => resolve({
+            audio,
+            startAt,
+            pausedBeforeDeadline,
+          }), reject);
+        });
+      });
+    });
+
+    book.navigate(1);
+    const { audio, startAt, pausedBeforeDeadline } = await paused;
+    await until(() => performance.now() >= startAt);
     const automaticStarts = book.plays.length;
     await audio.play();
-    await until(() => book.plays.length === 1 && audio.playing());
+    await until(() => book.plays.length > automaticStarts && audio.playing());
 
     const stopping = audio.stop(true);
     book.navigate(4);
@@ -196,7 +222,20 @@ test('manual pause cancels the delayed automatic start and reentry preserves a m
     const preserved = book.get('range') === audio;
     await stopping;
 
-    return { automaticStarts, preserved, stopped: !audio.playing(), starts: book.plays.length };
+    return {
+      pausedBeforeDeadline,
+      automaticStarts,
+      preserved,
+      stopped: !audio.playing(),
+      starts: book.plays.length,
+    };
   });
-  assert.deepEqual(result, { automaticStarts: 0, preserved: true, stopped: true, starts: 1 });
+
+  assert.deepEqual(result, {
+    pausedBeforeDeadline: true,
+    automaticStarts: 0,
+    preserved: true,
+    stopped: true,
+    starts: 1,
+  });
 });

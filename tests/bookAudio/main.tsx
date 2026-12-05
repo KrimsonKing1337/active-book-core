@@ -76,10 +76,22 @@ store.subscribe(() => {
   for (const audio of Object.values(audioInstances)) {
     if (audio && !observed.has(audio)) {
       observed.add(audio);
-      audio.howlInst.on('play', () => plays.push(audio.id));
+      // Howler's play event also fires at every Web Audio loop boundary.
+      const onPlay = audio.onPlay;
+
+      audio.onPlay = () => {
+        onPlay();
+        plays.push(audio.id);
+      };
     }
   }
 });
+
+let initialPageId = 'one';
+
+if (mode === 'commands') {
+  initialPageId = 'four';
+}
 
 const root = createRoot(document.getElementById('root')!);
 Object.assign(window, {
@@ -88,6 +100,7 @@ Object.assign(window, {
     close: () => root.unmount(),
     navigate: (page: number) => store.dispatch(mainActions.setPage(page)),
     visit: () => store.getState().main.visit,
+    subscribe: store.subscribe,
     get: (id: string) => store.getState().audioEffects.audioInstances[id],
     plays,
   },
@@ -98,7 +111,7 @@ root.render(
     <StoreProvider>
       <AppWrapper
         storyPages={['one', 'two', 'three', 'four'].map((id) => ({ id, content: <p>{id}</p> }))}
-        initialPageId="one"
+        initialPageId={initialPageId}
         audioDescriptions={audioDescriptions}
         config={{ id: 'book-audio', pages: 4, defaultTheme: 'dark' }}
         tableOfContents={[]}
