@@ -9,11 +9,12 @@ import { useVibration } from '@hooks/effects/vibration';
 
 import { useReaderWindow } from '@components/StoryWindowHost/hooks';
 
-import {
-  Action,
-  Button,
-  P,
-} from '@components';
+// The @components barrel re-exports WelcomeTour, so importing through it creates a cycle.
+import { Action } from '@components/ColoredTextTrigger/Action';
+// The @components barrel re-exports WelcomeTour, so importing through it creates a cycle.
+import { Button } from '@components/Button';
+// The @components barrel re-exports WelcomeTour, so importing through it creates a cycle.
+import { P } from '@components/Typography/P';
 
 import { Segments } from './components';
 import { WelcomeNotice } from './WelcomeNotice';

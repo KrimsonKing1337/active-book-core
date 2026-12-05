@@ -1,6 +1,7 @@
 import type { WindowTarget } from '@store/windows';
 
-import { StoryConfirmDialog } from '@components';
+// The @components barrel re-exports WelcomeTour, which imports WelcomeNotice.
+import { StoryConfirmDialog } from '@components/StoryConfirmDialog';
 
 export type WelcomeNoticeProps = {
   target?: WindowTarget;
