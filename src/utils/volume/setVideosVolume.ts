@@ -1,12 +1,19 @@
-import { store } from '@store';
-
 import { getMediaVolume } from '@utils/volume/getMediaVolume';
 
-export const setVideosVolume = (volume: number, muted = document.hidden) => {
+type VideoVolumeOptions = {
+  global: number;
+  category: number;
+  muted?: boolean;
+};
+
+export const setVideosVolume = ({
+  global,
+  category,
+  muted = document.hidden,
+}: VideoVolumeOptions) => {
   const videos = document.querySelectorAll('video');
-  const state = store.getState();
-  const globalVolume = state.volume.global / 100;
-  let categoryVolume = volume / 100;
+  const globalVolume = global / 100;
+  let categoryVolume = category / 100;
 
   if (muted) {
     categoryVolume = 0;

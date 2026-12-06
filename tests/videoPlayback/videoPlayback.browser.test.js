@@ -20,6 +20,53 @@ test('only the active video in a page carousel plays after reader readiness', as
   assert.equal(await playing(page.getByTestId('page-b')), false);
 });
 
+test('returning to the tab restores video volume from the latest mixer settings', async (context) => {
+  const page = await openVideos(context);
+  const volumes = await page.evaluate(async () => {
+    const { store } = await import('/src/store/index.ts');
+    const { volumeActions } = await import('/src/store/volume/index.ts');
+    const video = document.createElement('video');
+    video.setAttribute('data-relativeVolume', '50');
+    document.body.append(video);
+
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+
+    try {
+      store.dispatch(volumeActions.setGlobal(50));
+      store.dispatch(volumeActions.setVideos(50));
+      const beforeHiding = video.volume;
+
+      hidden = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+      const afterHiding = video.volume;
+      store.dispatch(volumeActions.setGlobal(25));
+      store.dispatch(volumeActions.setVideos(75));
+      const whileHidden = video.volume;
+
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      return {
+        beforeHiding,
+        afterHiding,
+        whileHidden,
+        afterReturning: video.volume,
+      };
+    } finally {
+      Reflect.deleteProperty(document, 'hidden');
+      video.remove();
+    }
+  });
+
+  assert.deepEqual(volumes, {
+    beforeHiding: 0.125,
+    afterHiding: 0,
+    whileHidden: 0,
+    afterReturning: 0.09375,
+  });
+});
+
 test('A to B to A preserves DOM position and resumes only playing intent', async (context) => {
   const page = await openVideos(context);
   const gallery = page.getByTestId('page-gallery');

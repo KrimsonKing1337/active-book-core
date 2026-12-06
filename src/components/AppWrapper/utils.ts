@@ -4,7 +4,11 @@ import { setVideosVolume } from '@utils/volume/setVideosVolume';
 
 export const setMuteToAllVideos = (muted: boolean) => {
   const state = store.getState();
-  const { videos: videosVolume } = state.volume;
+  const { global, videos } = state.volume;
 
-  setVideosVolume(videosVolume, muted);
+  setVideosVolume({
+    global,
+    category: videos,
+    muted,
+  });
 };
