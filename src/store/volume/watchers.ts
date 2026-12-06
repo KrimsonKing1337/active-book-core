@@ -7,9 +7,9 @@ import {
   takeLatest,
 } from 'redux-saga/effects';
 
-import type { AudioType } from '@types';
+import type { AudioType, HowlInstances } from '@types';
 
-import { store } from '@store';
+import { selectors as audioSelectors } from '@store/effects/audio/audio/selectors';
 
 import { setVideosVolume } from '@utils/volume/setVideosVolume';
 
@@ -18,21 +18,32 @@ import type { State } from './@types';
 import { actions } from './slice';
 import { selectors } from './selectors';
 
-
-const setAudioVolumeByType = (type: AudioType, volume: number) => {
-  const state = store.getState();
-  const { audioInstances } = state.audioEffects;
-
-  Object.values(audioInstances).forEach((audioInstanceCur) => {
-    if (!audioInstanceCur) {
-      return;
-    }
-
-    if (audioInstanceCur.type === type) {
-      audioInstanceCur.volume(volume / 100);
-    }
-  });
+type AudioVolumeOptions = {
+  type: AudioType;
+  percent: number;
 };
+
+const applyAudioVolume = (instances: HowlInstances, options: AudioVolumeOptions) => {
+  const { type, percent } = options;
+
+  for (const instanceCur of Object.values(instances)) {
+    if (instanceCur?.type === type) {
+      instanceCur.volume(percent / 100);
+    }
+  }
+};
+
+function* updateAudioVolume(options: AudioVolumeOptions) {
+  const instances: HowlInstances = yield select(audioSelectors.audioInstances);
+
+  yield call(applyAudioVolume, instances, options);
+}
+
+function* updateVideosVolume(category: State['videos']) {
+  const global: State['global'] = yield select(selectors.global);
+
+  yield call(setVideosVolume, { global, category });
+}
 
 export function* watchSetAll(action: PayloadAction<State>) {
   const { payload } = action;
@@ -64,45 +75,36 @@ export function* watchSetGlobal() {
     videos,
   } = volumeAll;
 
-  yield call(() => {
-    setAudioVolumeByType('sfx', sfx);
-    setAudioVolumeByType('bg', bg);
-    setAudioVolumeByType('music', music);
+  // Read the registry again for each category, after updating the preceding one.
+  yield* updateAudioVolume({ type: 'sfx', percent: sfx });
+  yield* updateAudioVolume({ type: 'bg', percent: bg });
+  yield* updateAudioVolume({ type: 'music', percent: music });
 
-    setVideosVolume(videos);
-  });
+  yield* updateVideosVolume(videos);
 }
 
 export function* watchSetBg(action: PayloadAction<State['bg']>) {
   const { payload } = action;
 
-  yield call(() => {
-    setAudioVolumeByType('bg', payload);
-  });
+  yield* updateAudioVolume({ type: 'bg', percent: payload });
 }
 
 export function* watchSetSfx(action: PayloadAction<State['sfx']>) {
   const { payload } = action;
 
-  yield call(() => {
-    setAudioVolumeByType('sfx', payload);
-  });
+  yield* updateAudioVolume({ type: 'sfx', percent: payload });
 }
 
 export function* watchSetMusic(action: PayloadAction<State['music']>) {
   const { payload } = action;
 
-  yield call(() => {
-    setAudioVolumeByType('music', payload);
-  });
+  yield* updateAudioVolume({ type: 'music', percent: payload });
 }
 
 export function* watchSetVideos(action: PayloadAction<State['videos']>) {
   const { payload } = action;
 
-  yield call(() => {
-    setVideosVolume(payload);
-  });
+  yield* updateVideosVolume(payload);
 }
 
 export function* watchActions() {

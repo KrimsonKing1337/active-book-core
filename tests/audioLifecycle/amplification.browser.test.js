@@ -134,12 +134,14 @@ test('Web Audio measures amplification, independent voices, mixer mutes and disp
 test('relative gain changes during steady playback and during both native fades', async (context) => {
   const page = await openAudio(context, { browserType: browser });
   const result = await page.evaluate(async () => {
-    const { timedMeter } = await import('/tests/audioLifecycle/fadeFixture.js');
+    const { timedMeter, until } = await import('/tests/audioLifecycle/fadeFixture.js');
     const fixture = window.audioLifecycle;
     const { ctx } = fixture.howler;
     const audio = fixture.get();
     audio.howlInst.loop(true);
+    await until(() => ctx.state === 'running');
     await audio.play();
+    await until(() => fixture.events.includes('play:audio'));
     const signal = await timedMeter();
     const voice = Reflect.get(audio.howlInst, '_sounds').find((sound) => !sound._paused);
     const source = voice._node.bufferSource;

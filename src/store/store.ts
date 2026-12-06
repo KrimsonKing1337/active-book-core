@@ -24,6 +24,8 @@ import { segmentsReducer, watchSegmentsActions } from './segments';
 import { counterReducer, watchCounterActions } from './counter';
 import { windowsReducer } from './windows';
 
+import type { SubscribeMixerVolume } from './volume/@types';
+
 const sagaMiddleware = createSagaMiddleware();
 
 const reducer = {
@@ -56,9 +58,24 @@ export const store = configureStore({
   devTools: process.env.mode !== 'production',
 });
 
+const subscribeMixerVolume: SubscribeMixerVolume = (listener) => {
+  let previous = store.getState().volume;
+
+  return store.subscribe(() => {
+    const current = store.getState().volume;
+    const previousVolume = previous;
+
+    previous = current;
+
+    if (current !== previousVolume) {
+      listener(current, previousVolume);
+    }
+  });
+};
+
 sagaMiddleware.run(watchConfigActions);
 sagaMiddleware.run(watchMainActions);
-sagaMiddleware.run(watchAudioEffectsActions);
+sagaMiddleware.run(watchAudioEffectsActions, subscribeMixerVolume);
 sagaMiddleware.run(watchBookmarksActions);
 sagaMiddleware.run(watchVolumeActions);
 sagaMiddleware.run(watchSegmentsActions);

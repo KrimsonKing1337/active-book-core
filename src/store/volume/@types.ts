@@ -5,3 +5,5 @@ export interface State {
   bg: number;
   videos: number;
 }
+
+export type SubscribeMixerVolume = (listener: (current: State, previous: State) => void) => () => void;
