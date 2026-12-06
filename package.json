@@ -24,7 +24,7 @@
     "dev:visual-lab": "node scripts/visualPlayground.js",
     "dev:audio-lab": "node scripts/visualPlayground.js --audio",
     "test:visual-lab": "node --test tests/visualPlayground/visualPlayground.browser.test.js",
-    "lint:cycles": "oxlint --disable-nested-config --ignore-pattern \"**/*.{js,jsx,mjs,cjs,mts,cts}\" --ignore-pattern \"**/d.ts\" src",
+    "lint:cycles": "oxlint -c oxlint.config.ts src",
     "lint:ts:check": "eslint \"./src/**/*.{ts,tsx}\"",
     "lint:css:check": "stylelint \"src/**/*.scss\"",
     "test:unit": "jest --runInBand",
