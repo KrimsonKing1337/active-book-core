@@ -24,6 +24,7 @@
     "dev:visual-lab": "node scripts/visualPlayground.js",
     "dev:audio-lab": "node scripts/visualPlayground.js --audio",
     "test:visual-lab": "node --test tests/visualPlayground/visualPlayground.browser.test.js",
+    "lint:cycles": "node ./node_modules/@active-book/common/scripts/lint-cycles.js src",
     "lint:ts:check": "eslint \"./src/**/*.{ts,tsx}\"",
     "lint:css:check": "stylelint \"src/**/*.scss\"",
     "test:unit": "jest --runInBand",
