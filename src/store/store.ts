@@ -64,6 +64,7 @@ const subscribeMixerVolume: SubscribeMixerVolume = (listener) => {
   return store.subscribe(() => {
     const current = store.getState().volume;
     const previousVolume = previous;
+
     previous = current;
 
     if (current !== previousVolume) {

@@ -12,6 +12,7 @@ export const setVideosVolume = ({
   muted = document.hidden,
 }: VideoVolumeOptions) => {
   const videos = document.querySelectorAll('video');
+
   const globalVolume = global / 100;
   let categoryVolume = category / 100;
 
@@ -21,6 +22,7 @@ export const setVideosVolume = ({
 
   for (const videoCur of videos) {
     const relativeVolumeStr = videoCur.getAttribute('data-relativeVolume');
+
     let relativeVolume = 100;
 
     if (relativeVolumeStr !== null && relativeVolumeStr.trim() !== '') {

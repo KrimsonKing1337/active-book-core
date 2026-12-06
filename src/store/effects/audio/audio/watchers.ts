@@ -16,7 +16,10 @@ import type { RemoveAudioInstancePayload } from './@types';
 
 type AudioInstance = RemoveAudioInstancePayload['instance'];
 
-export const unloadRemovedAudio = async (instance: AudioInstance, subscribeMixerVolume: SubscribeMixerVolume) => {
+export const unloadRemovedAudio = async (
+  instance: AudioInstance,
+  subscribeMixerVolume: SubscribeMixerVolume,
+) => {
   const unsubscribe = subscribeMixerVolume((current, previous) => {
     const { type } = instance;
 

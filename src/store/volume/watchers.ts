@@ -23,10 +23,12 @@ type AudioVolumeOptions = {
   percent: number;
 };
 
-const applyAudioVolume = (instances: HowlInstances, { type, percent }: AudioVolumeOptions) => {
-  for (const instance of Object.values(instances)) {
-    if (instance?.type === type) {
-      instance.volume(percent / 100);
+const applyAudioVolume = (instances: HowlInstances, options: AudioVolumeOptions) => {
+  const { type, percent } = options;
+
+  for (const instanceCur of Object.values(instances)) {
+    if (instanceCur?.type === type) {
+      instanceCur.volume(percent / 100);
     }
   }
 };
@@ -77,6 +79,7 @@ export function* watchSetGlobal() {
   yield* updateAudioVolume({ type: 'sfx', percent: sfx });
   yield* updateAudioVolume({ type: 'bg', percent: bg });
   yield* updateAudioVolume({ type: 'music', percent: music });
+
   yield* updateVideosVolume(videos);
 }
 
