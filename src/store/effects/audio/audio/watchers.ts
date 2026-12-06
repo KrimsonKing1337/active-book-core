@@ -3,7 +3,7 @@ import { select, takeEvery } from 'redux-saga/effects';
 
 import type { HowlInstances } from '@types';
 
-import { store } from '@store/store';
+import type { SubscribeMixerVolume } from '@store/volume/@types';
 
 import { removeOwnedAudio } from '@controllers/bookAudio/ownedAudio';
 
@@ -16,21 +16,16 @@ import type { RemoveAudioInstancePayload } from './@types';
 
 type AudioInstance = RemoveAudioInstancePayload['instance'];
 
-const unloadRemovedAudio = async (instance: AudioInstance) => {
-  const initialState = store.getState();
-  let previousVolume = initialState.volume;
-
-  const unsubscribe = store.subscribe(() => {
+export const unloadRemovedAudio = async (
+  instance: AudioInstance,
+  subscribeMixerVolume: SubscribeMixerVolume,
+) => {
+  const unsubscribe = subscribeMixerVolume((current, previous) => {
     const { type } = instance;
 
-    const state = store.getState();
-    const currentVolume = state.volume;
-
-    if (previousVolume.global !== currentVolume.global || previousVolume[type] !== currentVolume[type]) {
-      instance.volume(currentVolume[type] / 100);
+    if (previous.global !== current.global || previous[type] !== current[type]) {
+      instance.volume(current[type] / 100);
     }
-
-    previousVolume = currentVolume;
   });
 
   try {
@@ -40,7 +35,10 @@ const unloadRemovedAudio = async (instance: AudioInstance) => {
   }
 };
 
-export function* watchRemoveAudioInstance(action: PayloadAction<RemoveAudioInstancePayload>) {
+export function* watchRemoveAudioInstance(
+  subscribeMixerVolume: SubscribeMixerVolume,
+  action: PayloadAction<RemoveAudioInstancePayload>,
+) {
   const { id, instance } = action.payload;
 
   const audioInstances: HowlInstances = yield select(selectors.audioInstances);
@@ -60,10 +58,12 @@ export function* watchRemoveAudioInstance(action: PayloadAction<RemoveAudioInsta
 
   if (!instance.isUnloading) {
     // Once removed, the normal mixer no longer reaches the still-audible Howl.
-    void unloadRemovedAudio(instance);
+    void unloadRemovedAudio(instance, subscribeMixerVolume);
   }
 }
 
-export function* watchActions() {
-  yield takeEvery(actions.removeAudioInstance, watchRemoveAudioInstance);
+export function* watchActions(subscribeMixerVolume: SubscribeMixerVolume) {
+  const removeInstance = watchRemoveAudioInstance.bind(null, subscribeMixerVolume);
+
+  yield takeEvery(actions.removeAudioInstance, removeInstance);
 }

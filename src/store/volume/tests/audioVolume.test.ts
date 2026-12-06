@@ -90,6 +90,34 @@ test('amplified audio preserves user mixer mutes on creation and updates', () =>
   expect(instance.howlInst.volume()).toBe(0);
 });
 
+test('a global update reads the audio registry again after applying each category', () => {
+  const sfx = fixture.create({ id: 'sfx', type: 'sfx' });
+  const bg = fixture.create({ id: 'bg', type: 'bg' });
+  const music = fixture.create({ id: 'music', type: 'music' });
+  store.dispatch(audioEffectsActions.setAudioInstance(sfx));
+  store.dispatch(audioEffectsActions.setAudioInstance(music));
+
+  const updates: AudioType[] = [];
+  jest.spyOn(sfx, 'volume').mockImplementation(() => {
+    updates.push('sfx');
+    store.dispatch(audioEffectsActions.setAudioInstance(bg));
+  });
+  jest.spyOn(bg, 'volume').mockImplementation(() => {
+    updates.push('bg');
+  });
+  jest.spyOn(music, 'volume').mockImplementation(() => {
+    updates.push('music');
+  });
+
+  store.dispatch(actions.setGlobal(50));
+
+  expect(updates).toEqual([
+    'sfx',
+    'bg',
+    'music',
+  ]);
+});
+
 test('a stale volume callback cannot enqueue work on a disposed Howl or change its replacement', async () => {
   const previous = fixture.create({ relativeVolume: 50 });
   Reflect.set(previous.howlInst, '_state', 'loaded');
