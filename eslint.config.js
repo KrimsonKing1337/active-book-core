@@ -13,7 +13,6 @@ export default defineConfig([
   {
     extends: [common],
     plugins: { jest },
-    languageOptions: { parserOptions: { project: './tsconfig.json' } },
     settings: { 'import-x/internal-regex': '^(?:@types$|@(assets|components|pages|controllers|hooks|utils|store|styles)(/.*)?)$' },
     rules: {
       'import-x/order': ['error', {
@@ -41,9 +40,5 @@ export default defineConfig([
       'jest/prefer-to-have-length': 'warn',
       'jest/valid-expect': 'error',
     },
-  },
-  {
-    files: ['tests/**/*.{ts,tsx}'],
-    languageOptions: { parserOptions: { project: './tests/tsconfig.json' } },
   },
 ]);
