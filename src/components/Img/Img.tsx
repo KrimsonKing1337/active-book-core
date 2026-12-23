@@ -1,8 +1,8 @@
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 
 import { useMediaReadiness } from '@hooks/pagePresentation/useMediaReadiness';
 
-import { useCarouselSlideActive } from '@components/Carousel/context';
+import { BookPresentationContext } from '@hooks/pagePresentation/context';
 
 export type ImgProps = React.ImgHTMLAttributes<HTMLImageElement> & {
   passedRef?: React.RefObject<HTMLImageElement | null>;
@@ -24,20 +24,17 @@ export const Img = ({
   const ownRef = useRef<HTMLImageElement>(null);
   const ref = passedRef ?? ownRef;
 
-  const slideActive = useCarouselSlideActive();
+  const bookSession = useContext(BookPresentationContext);
 
-  let source: string | undefined;
+  // The reader waits for these images even when their slide is inactive.
+  const loadingMode = bookSession ? 'eager' : loading;
 
-  if (slideActive && loading !== 'lazy') {
-    source = src;
-  }
-
-  useMediaReadiness(ref, source);
+  useMediaReadiness(ref, src);
 
   return (
     <img
       ref={ref}
-      loading={loading}
+      loading={loadingMode}
       className={className}
       src={src}
       alt=""

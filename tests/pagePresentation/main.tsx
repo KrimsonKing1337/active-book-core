@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 
 import type { VisualEffectRegistration, VisualRendererProps } from '@active-book/types';
 
-import { AppWrapper, DotLottieReact, Img, Video } from '@components';
+import { AppWrapper, Carousel, DotLottieReact, Img, Video } from '@components';
 import { StoreProvider, store } from '@store';
 import { mainActions } from '@store/main';
 import { initialState as defaultConfig } from '@store/config/slice';
@@ -77,9 +77,24 @@ const AsyncPrimary = () => {
         id="page-video"
         data-testid="page-video"
         src="/tests/unifiedVisualEffects/movie.webm?presentation"
+        controls
         loop
         onPlay={() => mark('video')}
       />
+      {new URLSearchParams(location.search).has('carousel') && (
+        <Carousel slides={[
+          <p key="first">First slide</p>,
+          <Img key="image" data-testid="hidden-image" src="/delayed-slide.svg" loading="lazy" />,
+          <Video
+            key="video"
+            id="hidden-video"
+            data-testid="hidden-video"
+            src="/tests/unifiedVisualEffects/movie.webm?hidden"
+            preload="none"
+            onPlay={() => mark('hidden-video')}
+          />,
+        ]} />
+      )}
     </>
   );
 };
