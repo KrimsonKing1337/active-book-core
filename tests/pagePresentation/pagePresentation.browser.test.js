@@ -79,6 +79,13 @@ test('Suspense and real media prepare before reveal, autoplay and reader interac
   assert.equal(afterUnlock.timeline.filter(({ event }) => event === 'audio').length, 1);
   assert(afterUnlock.timeline.some(({ event }) => event === 'interaction'));
 
+  const videoControl = page.getByTestId('page-video');
+  await videoControl.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal((await read(page)).pageId, 'first');
+  assert.equal(await videoControl.evaluate((element) => document.activeElement === element), true);
+
+  await page.locator('#narrative').focus();
   await page.keyboard.press('ArrowRight');
   await page.getByText('Second story').waitFor();
   const nextVisit = (await read(page)).visit;
@@ -86,6 +93,56 @@ test('Suspense and real media prepare before reveal, autoplay and reader interac
   assert(nextVisit.presentedAt >= afterUnlock.visit.presentedAt);
 });
 
+
+test('inactive slides prepare their images and first video frames without starting playback', async (context) => {
+  const { browser, origin } = await openBrowserFixture(context);
+  const page = await browser.newPage();
+  context.after(() => page.close());
+  const image = await hold(page, '**/delayed-slide.svg', (route) => route.fulfill({ status: 404 }));
+  const video = await hold(page, '**/movie.webm?hidden');
+  context.after(() => {
+    image.release();
+    video.release();
+  });
+  await page.route('**/delayed-page.svg', (route) => route.fulfill({ status: 404 }));
+
+  await page.goto(`${origin}/tests/pagePresentation/?carousel`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => !!window.presentationTest);
+  await page.evaluate(() => window.presentationTest.resolvePrimary());
+  const inactiveVideo = page.getByTestId('hidden-video');
+  const inactiveImage = page.getByTestId('hidden-image');
+  await inactiveImage.waitFor({ state: 'attached' });
+  assert.equal(await inactiveImage.getAttribute('loading'), 'eager');
+  assert.equal(await inactiveVideo.getAttribute('preload'), 'auto');
+  await Promise.all([image.requested, video.requested]);
+  const preparing = await read(page);
+  assert.equal(preparing.visit.presentedAt, null);
+  assert(Object.keys(preparing.visit.pendingResources).length >= 2);
+
+  video.release();
+  await page.waitForFunction(() => {
+    const video = document.querySelector('[data-testid="hidden-video"]');
+    const { visit } = window.presentationTest.read();
+
+    return video?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+      Object.keys(visit.pendingResources).length === 1;
+  });
+  assert.equal((await read(page)).visit.presentedAt, null);
+  assert.equal(await inactiveVideo.evaluate((element) => element.paused), true);
+
+  image.release();
+  await page.waitForFunction(() => window.presentationTest.read().visit.presentedAt !== null);
+  const presented = await read(page);
+  assert.equal(presented.visit.failedResources, 2);
+  assert.equal(presented.timeline.some(({ event }) => event === 'hidden-video'), false);
+
+  const carousel = page.getByRole('region', { name: 'Карусель' });
+  await carousel.getByRole('button', { name: 'Следующий слайд' }).click();
+  await carousel.getByRole('button', { name: 'Следующий слайд' }).click();
+  await page.waitForFunction(() => {
+    return window.presentationTest.read().timeline.some(({ event }) => event === 'hidden-video');
+  });
+});
 
 test('dotLottie load errors settle their visit without starting playback', async (context) => {
   const { browser, origin } = await openBrowserFixture(context);

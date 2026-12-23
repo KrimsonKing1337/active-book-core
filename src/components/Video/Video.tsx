@@ -13,7 +13,7 @@ import { volumeSelectors } from '@store/volume';
 
 import { useMediaReadiness } from '@hooks/pagePresentation/useMediaReadiness';
 
-import { useCarouselSlideActive } from '@components/Carousel/context';
+import { BookPresentationContext } from '@hooks/pagePresentation/context';
 
 import { getMediaVolume } from '@utils/volume/getMediaVolume';
 
@@ -51,22 +51,19 @@ export const Video = ({
   ...etc
 }: VideoProps) => {
   const playbackOwner = useContext(VideoPlaybackContext);
-
-  const slideActive = useCarouselSlideActive();
+  const bookSession = useContext(BookPresentationContext);
 
   const { videos: videosVolume, global: globalVolume } = useSelector(volumeSelectors.all);
 
   const ownRef = useRef<HTMLVideoElement>(null);
   const ref = elementRef ?? ownRef;
 
-  const required = slideActive && !playbackOwner && preload === 'auto';
-  let requiredSource: string | undefined;
+  // Preload enough data to settle the page resource without starting playback.
+  const preparesPage = bookSession !== null && playbackOwner === null;
+  const preloadMode = preparesPage ? 'auto' : preload;
+  const mediaReadinessSource = preparesPage ? src : undefined;
 
-  if (required) {
-    requiredSource = src;
-  }
-
-  useMediaReadiness(ref, requiredSource);
+  useMediaReadiness(ref, mediaReadinessSource);
 
   const externallyControlled = playbackRef != null;
 
@@ -130,7 +127,7 @@ export const Video = ({
       data-video-managed={isManaged}
       className={className}
       src={src}
-      preload={preload}
+      preload={preloadMode}
       poster="./assets/img/poster-default.png"
       muted={muted}
       onCanPlay={onCanPlay}

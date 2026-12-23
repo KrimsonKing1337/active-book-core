@@ -23,6 +23,15 @@ export const addKeyboardControl = (goPrevPage: Fn, goNextPage: Fn) => {
       return;
     }
 
+    // Native controls can retarget events from the browser's shadow tree to the video.
+    const isVideoControl = e.composedPath().some((nodeCur) => {
+      return nodeCur instanceof HTMLVideoElement && nodeCur.controls;
+    });
+
+    if (isVideoControl) {
+      return;
+    }
+
     const { target } = e;
 
     let isTextInput = false;
