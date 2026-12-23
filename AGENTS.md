@@ -11,10 +11,20 @@
 
 ## Проверки и локальная разработка
 
-Быстрые проверки: `npm run typecheck`, `npm run typecheck:test`, `npm run lint:ts:check`, `npm run lint:css:check`, `npm run test:unit`, `npm run test:scripts`, `npm run test:scss-alias`.
-Браузерные проверки запускайте отдельно через `npm run test:browser`.
-Размещение тестов определяется разделом «Тесты» общих соглашений выше; его запрет на тесты и фикстуры в `scripts/` проверяет `test:scripts`. Этот же набор проверяет полноту списка браузерного раннера.
-Конфигурации сборки, тестов, алиасы и workspaces относятся к этому репозиторию.
+Для типов используйте `npm run typecheck` и `npm run typecheck:test`.
+Линтеры запускаются через `npm run lint:cycles`, `npm run lint:ts:check`
+и `npm run lint:css:check`. ESLint работает без `parserOptions.project`.
+Возвращаться к созданию TypeScript Program в ESLint имеет смысл при появлении
+правил, которым действительно нужна информация о типах.
+
+`npm run test:unit` запускает Jest. Для SCSS-алиасов есть `npm run test:scss-alias`.
+Браузерные проверки запускайте отдельно через `npm run test:browser`. Добавляйте
+новые браузерные сценарии в список `scripts/runBrowserTests.js`.
+
+`npm run test:scripts` проверяет размещение тестов, полноту списка браузерного
+раннера, повторяемость production-сборки и архива, состав пакета и доступность
+ресурсов. Запускайте его отдельно от операций, которым нужно стабильное
+содержимое `lib/`.
+
 `npm run build` пересоздаёт `lib/` без изменения версии и исходников; production-компиляция использует `tsconfig.build.json`.
 `npm run packaging` упаковывает готовую сборку в `tgz/`. `make` объединяет только build и packaging; версия изменяется отдельно через `npm run up`.
-`test:scripts` также проверяет повторяемость production-сборки и архива, отсутствие тестов в пакете и доступность ресурсов.
