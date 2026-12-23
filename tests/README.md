@@ -10,6 +10,8 @@
 | --- | --- |
 | `npm run typecheck` | Исходники и локальные Jest-тесты в `src/` |
 | `npm run typecheck:test` | TypeScript-фикстуры и служебные TS-файлы корневого `tests/` |
+| `npm run lint:cycles` | Oxlint для циклов импортов в `src/` |
+| `npm run lint:ts:check` / `npm run lint:css:check` | ESLint для TS/TSX и Stylelint для SCSS в `src/`, без исправлений |
 | `npm run test:unit` | Jest: unit/component-тесты в `src/` |
 | `npm run test:scripts` | Node: ESLint, Jest transformer, размещение тестов, browser manifest и production-упаковка |
 | `npm run test:scss-alias` | Node: SCSS alias unit/CLI-тесты |
@@ -21,8 +23,13 @@
 `test:scss-alias` и `test:browser`; `test:visual-lab` в общий набор не включён, поэтому
 браузерные сценарии не дублируются.
 
-Установите Chromium через Playwright либо задайте `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
-Например, на Linux с системным браузером:
+`lint:ts` и `lint:css` применяют автоматические исправления.
+Область линтинга описана в [конфигурациях Common](https://github.com/KrimsonKing1337/active-book-common/blob/main/configs/README.md).
+Упаковочные тесты в `test:scripts` пересобирают `lib/`. На время их выполнения
+остановите потребляющий Core dev-сервер и выполняйте ручную сборку отдельно.
+
+Для браузерных наборов [подготовьте Chromium](https://github.com/KrimsonKing1337/active-book-editor/blob/main/README.md#проверки).
+Например, из корня Core с системным браузером на Linux:
 
 ```sh
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:browser
@@ -42,7 +49,8 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:browser
 
 ## Сценарии, перенесённые из scripts/
 
-Имена файлов сохранены; всего перенесено 28 тестовых файлов, включая 27 browser-файлов.
+В этом переносе участвовали 28 тестовых файлов, включая 27 браузерных.
+Актуальный набор задан в [браузерном раннере](../scripts/runBrowserTests.js).
 
 | Каталог внутри tests/ | Файлы |
 | --- | --- |

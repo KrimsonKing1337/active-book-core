@@ -1,5 +1,9 @@
 # Эксперимент: постоянный DOM произведения
 
+> Исторический эксперимент. Команды с установкой Core из TGZ относятся к
+> проверенным тогда ревизиям. Текущий порядок описан в разделе
+> [«Как подключено ядро»](https://github.com/KrimsonKing1337/active-book-editor/blob/main/README.md#как-подключено-ядро).
+
 Ветка `experiment/persistent-story-viewport`, база `experiment/visual-effects-playground`.
 Эксперимент не предназначен для немедленного merge в main.
 
