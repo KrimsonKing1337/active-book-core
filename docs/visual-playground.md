@@ -27,7 +27,10 @@ npm run test:visual-lab
 npm run test:browser
 ```
 
-На Linux с системным Chromium: `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:visual-lab`. Unit-проверки: `npx jest --runInBand`; упаковочные проверки: `npm run test:scss-alias`. Сценарии генерируют материалы в игнорируемый `tests/visualPlayground/artifacts/`; это не golden images. Ни один старый эталон не обновлялся.
+Для системного Chromium используйте `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+Сценарии записывают диагностические материалы в игнорируемый
+`tests/visualPlayground/artifacts/`. Команды модульных, упаковочных проверок
+и проверок SCSS-алиасов приведены в [описании тестов Core](../tests/README.md#команды).
 
 ### Диагностическая прозрачность
 

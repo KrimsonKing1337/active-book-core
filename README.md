@@ -45,9 +45,9 @@ npm run build
 
 ## Использование локального пакета
 
-В editor настроено `@active-book/core: file:../active-book-core`. До `npm ci` в editor
-нужно установить и собрать core. После изменения ядра выполните в editor
-`npm run core:build` и перезапустите dev-сервер. Установка/перепаковка TGZ для этого не нужна.
+Editor использует собранный Core через локальную зависимость
+`@active-book/core: file:../active-book-core`. Команды пересборки и перезапуска
+приведены в разделе [«Как подключено ядро»](https://github.com/KrimsonKing1337/active-book-editor/blob/main/README.md#как-подключено-ядро).
 
 Корневого импорта `@active-book/core` нет. Используйте объявленные в `exports` подмодули:
 
@@ -96,10 +96,11 @@ npm run build
 npm run packaging
 ```
 
-`packaging` создаёт `tgz/active-book-core-<version>.tgz` из готовой сборки.
-`make` последовательно выполняет build и packaging; версия изменяется только отдельной
-явной командой `npm run up`. Для обычной разработки достаточно `build`.
-Архив не устанавливается в editor автоматически.
+`npm run packaging` создаёт `tgz/active-book-core-<version>.tgz` из готовой сборки.
+`npm run make` последовательно выполняет обе команды. Версию меняет отдельная
+команда `npm run up`. Для обычной разработки достаточно `npm run build`.
+Архив Core служит для проверки упаковки. Рабочая зависимость Editor
+продолжает указывать на соседний каталог.
 
 В архив входят `lib/src/`, metadata, README и лицензия. Тесты, фикстуры, Jest setup,
 инструменты и диагностические материалы исключены. `postinstall` не нужен.
@@ -108,29 +109,7 @@ npm run packaging
 
 ## Проверки
 
-```sh
-npm run typecheck
-npm run typecheck:test
-npm run test:unit
-npm run test:scripts
-npm run test:scss-alias
-npm run lint:ts:check
-npm run lint:css:check
-```
-
-Для настоящего Chromium установите браузер из editor (`npx playwright install chromium`)
-либо задайте `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, затем запустите здесь:
-
-```sh
-npm run test:browser
-```
-
-Browser runner выполняет сценарии последовательно. На время упаковочных тестов
-остановите dev-сервер, использующий core. Не запускайте упаковочные тесты
-параллельно с ручным `build`: они также пересобирают `lib/`.
-В исходниках есть известный долг ESLint; его устранение не является частью установки.
-`lint:ts`/`lint:css` применяют исправления — для просмотра используйте варианты `:check`.
-[Подробный состав тестов и фикстур](tests/README.md).
+[Команды проверок, тестовые наборы и подготовка Chromium](tests/README.md#команды).
 
 ## Структура и технические материалы
 

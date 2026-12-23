@@ -1,5 +1,9 @@
 # Conditional logic review: core and editor
 
+> Historical review. The tarball-based Editor setup described here was used at
+> the time of the review. See [How Editor uses Core](https://github.com/KrimsonKing1337/active-book-editor/blob/main/README.md#как-подключено-ядро)
+> for current instructions.
+
 Review for [core issue #35](https://github.com/KrimsonKing1337/active-book-core/issues/35).
 Baseline: core `6ec8c1d`, editor `0fa726d`. Both changes use
 `refactor/simplify-conditional-logic`; the issue remains open for review.
