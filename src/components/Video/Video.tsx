@@ -51,7 +51,6 @@ export const Video = ({
   ...etc
 }: VideoProps) => {
   const playbackOwner = useContext(VideoPlaybackContext);
-
   const bookSession = useContext(BookPresentationContext);
 
   const { videos: videosVolume, global: globalVolume } = useSelector(volumeSelectors.all);
@@ -62,8 +61,9 @@ export const Video = ({
   // Preload enough data to settle the page resource without starting playback.
   const preparesPage = bookSession !== null && playbackOwner === null;
   const preloadMode = preparesPage ? 'auto' : preload;
+  const mediaReadinessSource = preparesPage ? src : undefined;
 
-  useMediaReadiness(ref, preparesPage ? src : undefined);
+  useMediaReadiness(ref, mediaReadinessSource);
 
   const externallyControlled = playbackRef != null;
 
