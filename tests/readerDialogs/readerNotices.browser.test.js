@@ -51,6 +51,13 @@ test('WelcomeTour confirms after delay, highlights controls, and supports skip a
   assert.equal(await page.locator('[data-welcome-tour-id="action"]').evaluate((node) => {
     return node.classList.contains('welcomeTourHighLight');
   }), true);
+  const example = page.getByRole('button', { name: 'Выделенный текст', exact: true });
+  assert.equal(await example.evaluate((node) => node.tagName), 'BUTTON');
+  await example.press('Space');
+  const result = page.getByRole('alert').filter({ hasText: 'Отлично!' });
+  await result.waitFor();
+  assert.equal(await result.count(), 1);
+
   await page.getByRole('button', { name: 'Пропустить обучение', exact: true }).click();
   assert.equal(await page.locator('.welcomeTourHighLight').count(), 0);
   await waitPosition(page, 'base');

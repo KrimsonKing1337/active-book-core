@@ -10,14 +10,10 @@ import { useVibration } from '@hooks/effects/vibration';
 import { useReaderWindow } from '@components/StoryWindowHost/hooks';
 
 // The @components barrel re-exports WelcomeTour, so importing through it creates a cycle.
-import { Action } from '@components/ColoredTextTrigger/Action';
-// The @components barrel re-exports WelcomeTour, so importing through it creates a cycle.
 import { Button } from '@components/Button';
-// The @components barrel re-exports WelcomeTour, so importing through it creates a cycle.
 import { P } from '@components/Typography/P';
 
-import { Segments } from './components';
-import { WelcomeNotice } from './WelcomeNotice';
+import { Segments, Notice } from './components';
 
 import {
   getWelcomeTourTextById,
@@ -113,7 +109,7 @@ export const WelcomeTour = ({
 
   return (
     <>
-      <WelcomeNotice
+      <Notice
         target={modalWindow.target}
         onConfirm={modalConfirmHandler}
         onCancel={modalWindow.close}
@@ -140,9 +136,9 @@ export const WelcomeTour = ({
           </div>
 
           <div data-welcome-tour-id="action" className={styles.ActionWrapper}>
-            <Action fullWidth onClick={actionClickHandler}>
+            <button type="button" className={styles.Action} onClick={actionClickHandler}>
               Выделенный текст
-            </Action>
+            </button>
           </div>
 
           <Segments />

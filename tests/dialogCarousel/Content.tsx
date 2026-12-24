@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { StoryWindowContent } from '../../src/components/StoryWindowHost';
 
 import { Carousel } from '../../src/components/Carousel';
-import { WithModal } from '../../src/components/ColoredTextTrigger/WithModal';
+import { InteractiveText } from '../../src/components/InteractiveText';
 import { StoryWindowHost, useStoryWindowActions } from '../../src/components/StoryWindowHost';
 
 import {
@@ -23,6 +23,14 @@ export const Content = () => {
   const [revision, setRevision] = useState(0);
 
   const resolveContent = (contentId: string): StoryWindowContent => {
+    if (contentId === 'explicit') {
+      return {
+        title: 'Explicit JSX',
+        mode: 'default',
+        children: <Portrait />,
+      };
+    }
+
     if (contentId === 'portrait') {
       return {
         title: 'Single portrait',
@@ -50,9 +58,11 @@ export const Content = () => {
         Open portrait
       </button>
 
-      <WithModal text="Explicit JSX" triggerType="action" mode="default">
-        <Portrait />
-      </WithModal>
+      <p>
+        <InteractiveText aria-haspopup="dialog" onClick={() => open({ contentId: 'explicit' })}>
+          Explicit JSX
+        </InteractiveText>
+      </p>
 
       <Carousel slides={pageSlides} />
 

@@ -39,8 +39,8 @@ open a new content instance for structurally different content.
 
 An image or video alone is media; a single carousel delegates to its active slide.
 Text, mixed content, unknown components, invalid indices and nested carousels use
-`default`. Classification never inspects JSX or DOM tags. `WithModal` continues
-to accept arbitrary React children with an explicit mode.
+`default`. Classification never inspects JSX or DOM tags. For opaque React content,
+set the mode explicitly in the resolver.
 
 ## Bounded layout and playback
 
@@ -58,7 +58,8 @@ The semantic body attribute `data-story-dialog-body="media"` enables sizing of
 layout. In default mode, media retains natural sizing (with a width constraint in
 fill slides), and object-fit is not forced onto mixed content.
 
-`DialogMedia` is shared by WithModal and model-aware Host content. Its existing
+`DialogMedia` handles playback for model-aware Host content and for separately
+owned StoryDialog compositions that mount it. Its existing
 playback ownership and final-close cleanup are unchanged. Mode, object-fit and
 fullscreen change props/styles, without keys or conditional replacement of the
 shell, Carousel or Video. Video's existing activity contract handles pausing and
@@ -77,8 +78,10 @@ nodes; it has no standalone image/video nodes. book-runtime renders that schema
 and cannot yet provide meaningful media projections to Host. No schema, runtime,
 TipTap, builder or editor dependency changes are included in this stage.
 
-Production consumers can opt into the new resolver contract when they actually
-own a structural model. Existing explicit-mode WithModal content continues to work.
+Use `InteractiveText` with `aria-haspopup="dialog"` when an inline phrase opens
+a window. Its `onClick` calls the owner's opening command. For content resolved by
+StoryWindowHost, obtain that command from `useStoryWindowActions`. Style the phrase
+with its own class or formatted children, and keep links as separate anchors.
 Automatic image/video gallery presentation is exercised by the real composition
 in `tests/dialogCarousel`, including Core Video, but is **not yet wired to authored
 reader media**. That requires the future media-node schema and its runtime renderer.

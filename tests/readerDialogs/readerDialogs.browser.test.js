@@ -5,14 +5,87 @@ import { openDialogs, travel, waitPosition } from './readerDialogsFixture.js';
 
 const prefsKey = 'active-book:dialog-preferences';
 
-test('real text, author and EasterEgg triggers use Radix, keyboard focus and native History', async (context) => {
+test('one formatted phrase flows with the paragraph and activates once per gesture', async (context) => {
+  const { page } = await openDialogs(context, { page: { viewport: { width: 360, height: 740 } } });
+  const paragraph = page.getByTestId('interactive-paragraph');
+  const label = 'Длинная фраза с несколькими стилями текста и завершающим словом';
+  const phrase = paragraph.getByRole('button', { name: label, exact: true });
+  const link = paragraph.getByRole('link', { name: 'Обычная ссылка', exact: true });
+  const count = page.getByTestId('phrase-activations');
+
+  assert.equal(await paragraph.textContent(), `До: ${label}. Обычная ссылка`);
+  assert.equal(await phrase.locator('strong').textContent(), 'Длинная фраза');
+  assert.equal(await phrase.locator('em').textContent(), 'несколькими стилями');
+  assert.equal(await link.evaluate((node) => node.tagName), 'A');
+
+  const linePositions = await phrase.evaluate((node) => {
+    const prefix = node.previousElementSibling.getBoundingClientRect();
+    const fragments = Array.from(node.getClientRects());
+
+    return {
+      startsOnPrefixLine: Math.abs(prefix.top - fragments[0].top) < 1,
+      occupiedLines: new Set(fragments.map(({ top }) => top)).size,
+    };
+  });
+  assert.equal(linePositions.startsOnPrefixLine, true);
+  assert.ok(linePositions.occupiedLines > 1);
+
+  await page.getByRole('button', { name: 'Фоновая кнопка' }).focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await phrase.evaluate((node) => node === document.activeElement), true);
+  assert.equal(await phrase.evaluate((node) => getComputedStyle(node).outlineStyle), 'solid');
+  await page.keyboard.press('Tab');
+  assert.equal(await link.evaluate((node) => node === document.activeElement), true);
+
+  await phrase.locator('strong').click();
+  assert.equal(await phrase.evaluate((node) => node === document.activeElement), true);
+  assert.equal(await count.textContent(), '1');
+
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  assert.equal(await count.textContent(), '2');
+
+  await page.keyboard.down('Space');
+  await page.keyboard.down('Space');
+  assert.equal(await count.textContent(), '2');
+  await page.keyboard.up('Space');
+  assert.equal(await count.textContent(), '3');
+
+  await page.keyboard.down('Space');
+  await page.keyboard.press('Tab');
+  await page.keyboard.up('Space');
+  assert.equal(await count.textContent(), '3');
+  await phrase.focus();
+  await page.keyboard.up('Space');
+  assert.equal(await count.textContent(), '3');
+  assert.equal(await page.evaluate(() => window.readDialogState().main.pageId), 'page-a');
+
+  await page.locator('#narrative').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.getByTestId('second-page').waitFor();
+});
+
+test('interactive text opens dialogs with keyboard and click and restores focus and History', async (context) => {
   const { page } = await openDialogs(context);
   const initialLength = await page.evaluate(() => history.length);
   assert.equal(await page.locator('video').count(), 0, 'inactive dialog media is not mounted');
-  for (const title of ['Видео A', 'Комментарий автора', 'Секрет']) {
+  const cases = [
+    { title: 'Видео A', key: 'Enter' },
+    { title: 'Комментарий автора', key: 'Space' },
+    { title: 'Секрет' },
+  ];
+
+  for (const { title, key } of cases) {
     const trigger = page.getByRole('button', { name: title, exact: true });
-    await trigger.focus();
-    await trigger.press('Enter');
+    assert.equal(await trigger.getAttribute('aria-haspopup'), 'dialog');
+
+    if (key) {
+      await trigger.press(key);
+    } else {
+      await trigger.dispatchEvent('click');
+    }
+
     const dialog = page.getByRole('dialog', { name: title, exact: true });
     await dialog.waitFor();
     assert.equal(await page.getByRole('dialog').count(), 1);
@@ -20,9 +93,7 @@ test('real text, author and EasterEgg triggers use Radix, keyboard focus and nat
     assert.ok(await dialog.evaluate((node) => node.contains(document.activeElement)));
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'detached' });
-    await page.waitForFunction((title) => {
-      return document.activeElement?.textContent.trim() === title;
-    }, title);
+    await page.waitForFunction((element) => document.activeElement === element, await trigger.elementHandle());
     await waitPosition(page, 'base');
   }
   assert.equal(await page.evaluate(() => history.length), initialLength + 1);

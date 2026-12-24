@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 
-import { WithModal } from '../../src/components/ColoredTextTrigger/WithModal';
+import { InteractiveText } from '../../src/components/InteractiveText';
+import { useReaderWindow } from '../../src/components/StoryWindowHost/hooks';
 import { Video } from '../../src/components/Video';
 import { useGoToPage } from '../../src/hooks/control/useGoToPage';
 
 import { ConfirmCases } from './ConfirmCases';
+import { FixtureDialog } from './FixtureDialog';
 
 const image = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400"><rect width="900" height="400" fill="teal"/></svg>',
@@ -13,16 +15,21 @@ const image = 'data:image/svg+xml,' + encodeURIComponent(
 export const Content = () => {
   const [isOwnerVisible, setOwnerVisible] = useState(true);
   const [backgroundClicks, setBackgroundClicks] = useState(0);
-  const secondRef = useRef<HTMLDivElement>(null);
-  const firstRef = useRef<HTMLDivElement>(null);
+  const [phraseClicks, setPhraseClicks] = useState(0);
+  const secondRef = useRef<HTMLSpanElement>(null);
+  const firstRef = useRef<HTMLSpanElement>(null);
   const { goToPage } = useGoToPage();
+  const first = useReaderWindow({ kind: 'dialog', contentId: 'video-a' });
+  const second = useReaderWindow({ kind: 'dialog', contentId: 'video-b' });
+  const note = useReaderWindow({ kind: 'dialog', contentId: 'note' });
+  const imageWindow = useReaderWindow({ kind: 'dialog', contentId: 'secret-image' });
 
   const replace = () => {
-    secondRef.current?.querySelector<HTMLElement>('[role="button"]')?.click();
+    secondRef.current?.click();
   };
 
   const hideTrigger = () => {
-    const trigger = firstRef.current?.querySelector<HTMLElement>('[role="button"]');
+    const trigger = firstRef.current;
 
     if (trigger) {
       trigger.style.display = 'none';
@@ -37,9 +44,28 @@ export const Content = () => {
 
       <output data-testid="background-clicks">{backgroundClicks}</output>
 
-      <div ref={firstRef}>
-        {isOwnerVisible && (
-          <WithModal text="Видео A" triggerType="action">
+      <p data-testid="interactive-paragraph" style={{ maxWidth: '14em' }}>
+        <span data-testid="phrase-prefix">До: </span>
+        <InteractiveText onClick={() => setPhraseClicks((count) => count + 1)}>
+          <strong>Длинная фраза</strong>{' с '}<em>несколькими стилями</em>{' текста и завершающим словом'}
+        </InteractiveText>
+        {'. '}
+        <a href="#phrase-activations">Обычная ссылка</a>
+      </p>
+
+      <output id="phrase-activations" data-testid="phrase-activations">{phraseClicks}</output>
+
+      {isOwnerVisible && (
+        <>
+          <p>
+            {'Смотреть '}
+            <InteractiveText ref={firstRef} aria-haspopup="dialog" onClick={first.open}>
+              Видео A
+            </InteractiveText>
+            {'.'}
+          </p>
+
+          <FixtureDialog target={first.target} title="Видео A" mode="media">
             <Video
               id="dialog-video-a"
               src="/tests/unifiedVisualEffects/movie.webm"
@@ -51,28 +77,42 @@ export const Content = () => {
             <button type="button" onClick={replace}>Заменить на видео B</button>
             <button type="button" onClick={() => setOwnerVisible(false)}>Удалить владельца окна</button>
             <button type="button" onClick={() => goToPage(2)}>Перейти со страницы окна</button>
-          </WithModal>
-        )}
-      </div>
+          </FixtureDialog>
+        </>
+      )}
 
-      <div ref={secondRef}>
-        <WithModal text="Видео B" triggerType="action">
-          <Video
-            id="dialog-video-b"
-            src="/tests/unifiedVisualEffects/movie.webm"
-            controls
-            loop
-          />
-        </WithModal>
-      </div>
+      <p>
+        <InteractiveText ref={secondRef} aria-haspopup="dialog" onClick={second.open}>
+          Видео B
+        </InteractiveText>
+      </p>
 
-      <WithModal text="Комментарий автора" triggerType="author" mode="default">
+      <FixtureDialog target={second.target} title="Видео B" mode="media">
+        <Video
+          id="dialog-video-b"
+          src="/tests/unifiedVisualEffects/movie.webm"
+          controls
+          loop
+        />
+      </FixtureDialog>
+
+      <p>
+        <InteractiveText style={{ color: '#fd0', fontWeight: 'bold' }} aria-haspopup="dialog" onClick={note.open}>
+          Комментарий автора
+        </InteractiveText>
+        {' · '}
+        <InteractiveText aria-haspopup="dialog" onClick={imageWindow.open}>
+          Секрет
+        </InteractiveText>
+      </p>
+
+      <FixtureDialog target={note.target} title="Комментарий автора">
         <p>Дополнительное пояснение автора</p>
-      </WithModal>
+      </FixtureDialog>
 
-      <WithModal text="Секрет" triggerType="egg" eggId="dialog-egg">
+      <FixtureDialog target={imageWindow.target} title="Секрет" mode="media">
         <img alt="Секретная иллюстрация" src={image} />
-      </WithModal>
+      </FixtureDialog>
 
       <ConfirmCases />
     </div>

@@ -14,7 +14,7 @@ fixtures. Local React content remains with its owner:
 | --- | --- | --- |
 | ColoredTextTrigger/WithModal | StoryDialog + DialogMedia | Existing text/author/EasterEgg triggers; Enter/Space activation |
 | Page0 camera warning | CameraNotice + StoryConfirmDialog | Five-second confirmation, always mandatory; forceClose then existing initialization |
-| WelcomeTour introduction | WelcomeNotice + StoryConfirmDialog | Two-second confirmation, then existing guide/highlight/skip/completion |
+| WelcomeTour introduction | Notice + StoryConfirmDialog | Two-second confirmation, then existing guide/highlight/skip/completion |
 | Toolbar/Nav swipe hint | SwipeNotice + StoryConfirmDialog | Two-second confirmation, existing persisted flag; confirmation itself does not advance a page |
 
 Transient `kind: 'dialog'` identifies locally rendered React content. The old
@@ -183,7 +183,7 @@ A	src/components/Video/context.ts
 M	src/components/WelcomeTour/WelcomeTour.tsx
 D	src/components/WelcomeTour/components/Modal/Modal.tsx
 D	src/components/WelcomeTour/components/Modal/index.ts
-A	src/components/WelcomeTour/components/WelcomeNotice.tsx
+A	src/components/WelcomeTour/components/Notice.tsx
 M	src/components/WelcomeTour/components/index.ts
 M	src/components/index.ts
 M	src/pages/Page0/Page0.tsx

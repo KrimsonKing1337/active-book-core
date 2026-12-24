@@ -9,7 +9,7 @@ export type WelcomeNoticeProps = {
   onCancel: () => void;
 };
 
-export const WelcomeNotice = ({
+export const Notice = ({
   target,
   onConfirm,
   onCancel,
