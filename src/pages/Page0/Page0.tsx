@@ -13,10 +13,8 @@ import { mainActions, mainSelectors } from '@store/main';
 import { useReaderNavigation } from '@hooks/control/useReaderNavigation';
 
 import { useReaderWindow } from '@components/StoryWindowHost/hooks';
-import { activateOnKey } from '@components/ColoredTextTrigger/utils';
 
 import {
-  Action,
   WelcomeTour,
   Header,
   Article,
@@ -30,6 +28,8 @@ import { HowlWrapper } from '@utils/effects/audio/HowlWrapper';
 import { CameraNotice } from './components';
 
 import { useCameraNotice } from './hooks';
+
+import styles from './Page0.module.scss';
 
 export type Page0Props = {
   header?: string;
@@ -165,15 +165,13 @@ export const Page0 = ({
     go();
   };
 
-  const actionKeydownHandler = (e: KeyboardEvent<HTMLSpanElement>) => {
-    const callback = () => {
-      e.currentTarget.click();
-    };
-
-    activateOnKey(e, callback);
-  };
-
   const actionLabel = lastPage > 0 ? 'Продолжить читать' : 'Начать читать';
+
+  const handleStartKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'Enter' && event.repeat) {
+      event.preventDefault();
+    }
+  };
 
   return (
     <>
@@ -192,16 +190,14 @@ export const Page0 = ({
       )}
 
       {showButton && !isWelcomeTourActive && (
-        <Action
-          role="button"
-          tabIndex={0}
-          style={{ fontSize: '1.375em' /* 22px */ }}
-          fullWidth
+        <button
+          className={styles.StartReading}
+          type="button"
           onClick={actionClickHandler}
-          onKeyDown={actionKeydownHandler}
+          onKeyDown={handleStartKeyDown}
         >
           {actionLabel}
-        </Action>
+        </button>
       )}
 
       <WelcomeTour

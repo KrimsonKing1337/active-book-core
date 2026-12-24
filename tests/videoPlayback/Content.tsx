@@ -2,17 +2,24 @@ import { useRef } from 'react';
 
 import { Video } from '../../src/components/Video';
 import { Carousel } from '../../src/components/Carousel';
-import { WithModal } from '../../src/components/ColoredTextTrigger/WithModal';
+import { InteractiveText } from '../../src/components/InteractiveText';
+import { useReaderWindow } from '../../src/components/StoryWindowHost/hooks';
 import { useGoToPage } from '../../src/hooks/control/useGoToPage';
+
+import { FixtureDialog } from '../readerDialogs/FixtureDialog';
 
 import { Gallery } from './Gallery';
 
 export const Content = () => {
-  const otherRef = useRef<HTMLDivElement>(null);
   const { goToPage } = useGoToPage();
+  const otherRef = useRef<HTMLSpanElement>(null);
+  const gallery = useReaderWindow({ kind: 'dialog', contentId: 'video-gallery' });
+  const other = useReaderWindow({ kind: 'dialog', contentId: 'other-video' });
+  const native = useReaderWindow({ kind: 'dialog', contentId: 'native-video' });
+  const carousel = useReaderWindow({ kind: 'dialog', contentId: 'native-carousel' });
 
   const replace = () => {
-    otherRef.current?.querySelector<HTMLElement>('[role="button"]')?.click();
+    otherRef.current?.click();
   };
 
   return (
@@ -28,24 +35,40 @@ export const Content = () => {
         style={{ width: 200, height: 110 }}
       />
 
-      <WithModal text="Video gallery" triggerType="action" mode="default">
+      <p>
+        <InteractiveText aria-haspopup="dialog" onClick={gallery.open}>
+          Video gallery
+        </InteractiveText>
+        {' · '}
+        <InteractiveText ref={otherRef} aria-haspopup="dialog" onClick={other.open}>
+          Other dialog
+        </InteractiveText>
+        {' · '}
+        <InteractiveText aria-haspopup="dialog" onClick={native.open}>
+          Native dialog
+        </InteractiveText>
+        {' · '}
+        <InteractiveText aria-haspopup="dialog" onClick={carousel.open}>
+          Native carousel
+        </InteractiveText>
+      </p>
+
+      <FixtureDialog target={gallery.target} title="Video gallery">
         <Gallery prefix="dialog" />
         <button type="button" onClick={replace}>Replace dialog</button>
-      </WithModal>
+      </FixtureDialog>
 
-      <div ref={otherRef}>
-        <WithModal text="Other dialog" triggerType="action" mode="default">
-          <Video
-            id="other"
-            data-testid="other"
-            src="/tests/unifiedVisualEffects/movie.webm?id=other"
-            controls
-            loop
-          />
-        </WithModal>
-      </div>
+      <FixtureDialog target={other.target} title="Other dialog">
+        <Video
+          id="other"
+          data-testid="other"
+          src="/tests/unifiedVisualEffects/movie.webm?id=other"
+          controls
+          loop
+        />
+      </FixtureDialog>
 
-      <WithModal text="Native dialog" triggerType="action" mode="default">
+      <FixtureDialog target={native.target} title="Native dialog">
         <video
           data-testid="native-dialog"
           src="/tests/unifiedVisualEffects/movie.webm?id=native"
@@ -53,9 +76,9 @@ export const Content = () => {
           muted
           loop
         />
-      </WithModal>
+      </FixtureDialog>
 
-      <WithModal text="Native carousel" triggerType="action" mode="default">
+      <FixtureDialog target={carousel.target} title="Native carousel">
         <Carousel
           slides={[<video
             key="a"
@@ -72,7 +95,7 @@ export const Content = () => {
             src="/tests/unifiedVisualEffects/movie.webm"
           />]}
         />
-      </WithModal>
+      </FixtureDialog>
 
       <button type="button" onClick={() => goToPage(2)}>Next page</button>
     </div>

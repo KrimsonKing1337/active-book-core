@@ -8,7 +8,7 @@ export * from './BookApplicationSurface';
 export * from './VisualSurfaces';
 export * from './Bookmarks';
 export * from './Button';
-export * from './ColoredTextTrigger';
+export * from './InteractiveText';
 export * from './Debug';
 export * from './ExternalLink';
 export * from './MenuHeader';
