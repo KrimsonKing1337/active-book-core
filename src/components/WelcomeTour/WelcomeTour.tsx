@@ -11,11 +11,9 @@ import { useReaderWindow } from '@components/StoryWindowHost/hooks';
 
 // The @components barrel re-exports WelcomeTour, so importing through it creates a cycle.
 import { Button } from '@components/Button';
-// The @components barrel re-exports WelcomeTour, so importing through it creates a cycle.
 import { P } from '@components/Typography/P';
 
-import { Segments } from './components';
-import { WelcomeNotice } from './WelcomeNotice';
+import { Segments, Notice } from './components';
 
 import {
   getWelcomeTourTextById,
@@ -111,7 +109,7 @@ export const WelcomeTour = ({
 
   return (
     <>
-      <WelcomeNotice
+      <Notice
         target={modalWindow.target}
         onConfirm={modalConfirmHandler}
         onCancel={modalWindow.close}

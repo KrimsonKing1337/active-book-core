@@ -1,5 +1,3 @@
-import { useRef } from 'react';
-
 import type {
   ComponentPropsWithRef,
   FocusEvent,
@@ -9,17 +7,24 @@ import type {
   ReactNode,
 } from 'react';
 
+import { useRef } from 'react';
+
 import classNames from 'classnames';
 
 import styles from './InteractiveText.module.scss';
 
-export type InteractiveTextProps = Omit<
+type InteractiveTextPropsOmitted = Omit<
   ComponentPropsWithRef<'span'>,
-  'role' | 'tabIndex' | 'onClick' | 'onKeyDown' | 'onKeyUp'
-> & {
+  | 'role'
+  | 'tabIndex'
+  | 'onClick'
+  | 'onKeyDown'
+  | 'onKeyUp'
+>;
+
+export type InteractiveTextProps = InteractiveTextPropsOmitted & {
   /** One label composed of phrasing content, without inner links or controls. */
   children: ReactNode;
-
   onClick: MouseEventHandler<HTMLSpanElement>;
 };
 
@@ -29,64 +34,67 @@ export const InteractiveText = ({
   className,
   onBlur,
   onClick,
-  ...attributes
+  ...attrs
 }: InteractiveTextProps) => {
   const isSpacePressed = useRef(false);
 
-  const handleClick = (event: MouseEvent<HTMLSpanElement>) => {
+  const handleClick = (e: MouseEvent<HTMLSpanElement>) => {
     // Keep the initiating element available for a dialog's return focus.
-    event.currentTarget.focus({ preventScroll: true });
-    onClick(event);
+    e.currentTarget.focus({ preventScroll: true });
+
+    onClick(e);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
-    const hasModifier = event.altKey || event.ctrlKey || event.metaKey;
+  const handleKeyDown = (e: KeyboardEvent<HTMLSpanElement>) => {
+    const hasModifier = e.altKey || e.ctrlKey || e.metaKey;
 
-    if (event.defaultPrevented || hasModifier) {
+    if (e.defaultPrevented || hasModifier) {
       return;
     }
 
-    if (event.key === 'Enter') {
-      event.preventDefault();
+    if (e.key === 'Enter') {
+      e.preventDefault();
 
-      if (!event.repeat) {
-        event.currentTarget.click();
+      if (!e.repeat) {
+        e.currentTarget.click();
       }
     }
 
-    if (event.key === ' ') {
-      event.preventDefault();
+    if (e.key === ' ') {
+      e.preventDefault();
 
-      if (!event.repeat) {
+      if (!e.repeat) {
         isSpacePressed.current = true;
       }
     }
   };
 
-  const handleKeyUp = (event: KeyboardEvent<HTMLSpanElement>) => {
-    if (event.key !== ' ' || !isSpacePressed.current) {
+  const handleKeyUp = (e: KeyboardEvent<HTMLSpanElement>) => {
+    if (e.key !== ' ' || !isSpacePressed.current) {
       return;
     }
 
     isSpacePressed.current = false;
 
-    if (!event.defaultPrevented) {
-      event.preventDefault();
-      event.currentTarget.click();
+    if (!e.defaultPrevented) {
+      e.preventDefault();
+      e.currentTarget.click();
     }
   };
 
-  const handleBlur = (event: FocusEvent<HTMLSpanElement>) => {
+  const handleBlur = (e: FocusEvent<HTMLSpanElement>) => {
     isSpacePressed.current = false;
-    onBlur?.(event);
+    onBlur?.(e);
   };
+
+  const interactiveTextClassNames = classNames(styles.InteractiveText, className);
 
   return (
     <span
-      {...attributes}
-      className={classNames(styles.InteractiveText, className)}
+      {...attrs}
       role="button"
       tabIndex={0}
+      className={interactiveTextClassNames}
 
       onBlur={handleBlur}
       onClick={handleClick}

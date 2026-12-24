@@ -167,9 +167,9 @@ export const Page0 = ({
 
   const actionLabel = lastPage > 0 ? 'Продолжить читать' : 'Начать читать';
 
-  const handleStartKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'Enter' && event.repeat) {
-      event.preventDefault();
+  const handleStartKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'Enter' && e.repeat) {
+      e.preventDefault();
     }
   };
 
@@ -200,10 +200,7 @@ export const Page0 = ({
         </button>
       )}
 
-      <WelcomeTour
-        isActive={isWelcomeTourActive}
-        setIsActive={setIsWelcomeTourActive}
-      />
+      <WelcomeTour isActive={isWelcomeTourActive} setIsActive={setIsWelcomeTourActive} />
 
       {Footer && (
         <Footer />
