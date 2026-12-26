@@ -1,6 +1,12 @@
 import type { CSSProperties } from 'react';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { StoreProvider } from '@store';
 
@@ -70,7 +76,7 @@ export const Playground = () => {
     abortRef.current = controller;
 
     const run = async () => {
-      let hasPlayed = false;
+      let hasPlayed;
 
       do {
         hasPlayed = await playDemoCycle({
@@ -93,7 +99,12 @@ export const Playground = () => {
 
       stop();
     });
-  }, [settings.demo, registrations, session, stop]);
+  }, [
+    settings.demo,
+    registrations,
+    session,
+    stop,
+  ]);
 
   const pause = useCallback(() => {
     registrations.forEach(({ effect }) => session.getController(effect.id)?.playback?.pause());
@@ -201,7 +212,14 @@ export const Playground = () => {
       stop,
       setVisible,
     };
-  }, [session, settings, change, play, pause, stop]);
+  }, [
+    session,
+    settings,
+    change,
+    play,
+    pause,
+    stop,
+  ]);
 
   const status = 'Локальные DOM-регионы · диапазон 1–2 и 4 · страница 3 выключает эффекты';
   const appStyle: CSSProperties = { width: settings.width, height: settings.height };
@@ -244,6 +262,7 @@ export const Playground = () => {
                 <div>
                   <button type="button" onClick={() => change({ width: 1040, height: 690 })}>Desktop</button>
                   <button type="button" onClick={() => change({ width: 390, height: 740 })}>Mobile</button>
+
                   <button
                     type="button"
                     onClick={handleToggleBook}
@@ -260,7 +279,12 @@ export const Playground = () => {
                       <div className={styles.StorySize} style={storyStyle}>
                         <AppWrapper
                           initialPageId="page-1"
-                          storyPages={[1, 2, 3, 4].map((pageCur) => ({
+                          storyPages={[
+                            1,
+                            2,
+                            3,
+                            4,
+                          ].map((pageCur) => ({
                             id: `page-${pageCur}`,
                             content: <PlaygroundPage page={pageCur} />,
                           }))}

@@ -21,12 +21,17 @@ import { SingleScene } from './SingleScene';
 import { FeedbackProbe } from './FeedbackProbe';
 import { ViewportTelemetry } from './ViewportTelemetry';
 
-const createRegistration = (
-  settings: Settings,
-  id: string,
-  definitionId: string,
-  region: VisualRegion,
-): VisualEffectRegistration => {
+type RegistrationPlacement = {
+  id: string;
+  definitionId: string;
+  region: VisualRegion;
+};
+
+const createRegistration = (settings: Settings, {
+  id,
+  definitionId,
+  region,
+}: RegistrationPlacement): VisualEffectRegistration => {
   const params = {
     duration: settings.duration,
     intensity: settings.intensity,
@@ -47,9 +52,18 @@ const createRegistration = (
     params,
     placement: fillRegion(region),
     visibility: ['storyViewportFrame', 'toolbarFrame'].includes(region)
-      ? { sides: ['top', 'right', 'bottom', 'left'] } : {},
+      ? { sides: [
+        'top',
+        'right',
+        'bottom',
+        'left',
+      ] } : {},
     depth: {
-      plane: ['lab.edges', 'lab.under-curtain', 'lab.single'].includes(definitionId)
+      plane: [
+        'lab.edges',
+        'lab.under-curtain',
+        'lab.single',
+      ].includes(definitionId)
         ? 'background' : 'aboveStoryControls',
       order: 0,
     },
@@ -64,46 +78,76 @@ const createRegistration = (
 export const definitionsFor = (): HostVisualEffectDefinition[] => {
   const definitions: HostVisualEffectDefinition[] = [
     {
-      id: 'lab.toolbar', defaultParams: {}, Renderer: ToolbarDemo,
+      id: 'lab.toolbar',
+      defaultParams: {},
+      Renderer: ToolbarDemo,
     },
     {
-      id: 'lab.ball', defaultParams: {}, Renderer: ContinuousBall,
+      id: 'lab.ball',
+      defaultParams: {},
+      Renderer: ContinuousBall,
     },
     {
-      id: 'lab.advancing', defaultParams: {}, Renderer: AdvancingDarkness,
+      id: 'lab.advancing',
+      defaultParams: {},
+      Renderer: AdvancingDarkness,
     },
     {
-      id: 'lab.under-curtain', defaultParams: {}, Renderer: Darkness,
+      id: 'lab.under-curtain',
+      defaultParams: {},
+      Renderer: Darkness,
     },
     {
-      id: 'lab.telemetry', defaultParams: {}, Renderer: ViewportTelemetry, systemFeedback: true,
+      id: 'lab.telemetry',
+      defaultParams: {},
+      Renderer: ViewportTelemetry,
+      systemFeedback: true,
     },
     {
-      id: 'lab.feedback', defaultParams: {}, Renderer: FeedbackProbe, systemFeedback: true,
+      id: 'lab.feedback',
+      defaultParams: {},
+      Renderer: FeedbackProbe,
+      systemFeedback: true,
     },
     {
-      id: 'lab.frame', defaultParams: {}, Renderer: FrameDemo,
+      id: 'lab.frame',
+      defaultParams: {},
+      Renderer: FrameDemo,
     },
     {
-      id: 'lab.dark', defaultParams: {}, Renderer: Darkness,
+      id: 'lab.dark',
+      defaultParams: {},
+      Renderer: Darkness,
     },
     {
-      id: 'lab.edges', defaultParams: {}, Renderer: Darkness,
+      id: 'lab.edges',
+      defaultParams: {},
+      Renderer: Darkness,
     },
     {
-      id: 'lab.smoke', defaultParams: {}, Renderer: Smoke,
+      id: 'lab.smoke',
+      defaultParams: {},
+      Renderer: Smoke,
     },
     {
-      id: 'lab.through', defaultParams: {}, Renderer: Through,
+      id: 'lab.through',
+      defaultParams: {},
+      Renderer: Through,
     },
     {
-      id: 'lab.curtain', defaultParams: {}, Renderer: Darkness,
+      id: 'lab.curtain',
+      defaultParams: {},
+      Renderer: Darkness,
     },
     {
-      id: 'lab.collapse', defaultParams: {}, Renderer: Collapse,
+      id: 'lab.collapse',
+      defaultParams: {},
+      Renderer: Collapse,
     },
     {
-      id: 'lab.single', defaultParams: {}, Renderer: SingleScene,
+      id: 'lab.single',
+      defaultParams: {},
+      Renderer: SingleScene,
     },
   ];
 
@@ -111,50 +155,117 @@ export const definitionsFor = (): HostVisualEffectDefinition[] => {
 };
 
 const createFrameRegistration = (settings: Settings): VisualEffectRegistration => {
-  const frame = createRegistration(settings, 'frame', 'lab.frame', settings.region);
+  const frame = createRegistration(settings, {
+    id: 'frame',
+    definitionId: 'lab.frame',
+    region: settings.region,
+  });
   frame.effect.depth.plane = settings.plane;
 
   frame.effect.visibility = settings.mask ? {
-    sides: ['top', 'right', 'bottom', 'left'], frameWidth: { value: 45, unit: 'px' },
+    sides: [
+      'top',
+      'right',
+      'bottom',
+      'left',
+    ], frameWidth: { value: 45, unit: 'px' },
   } : {};
 
   return frame;
 };
 
 const createSceneRegistrations = (settings: Settings): VisualEffectRegistration[] => {
-  const curtain = createRegistration(settings, 'curtain', 'lab.under-curtain', 'application');
+  const curtain = createRegistration(
+    settings,
+    {
+      id: 'curtain',
+      definitionId: 'lab.under-curtain',
+      region: 'application',
+    },
+  );
   curtain.effect.params = {
-    ...curtain.effect.params, direction: 'grow', intensity: 1,
+    ...curtain.effect.params,
+    direction: 'grow',
+    intensity: 1,
   };
-  const collapse = createRegistration(settings, 'collapse', 'lab.collapse', 'storyViewport');
-  const reveal = createRegistration(settings, 'reveal', 'lab.curtain', 'application');
+  const collapse = createRegistration(
+    settings,
+    {
+      id: 'collapse',
+      definitionId: 'lab.collapse',
+      region: 'storyViewport',
+    },
+  );
+  const reveal = createRegistration(settings, {
+    id: 'reveal',
+    definitionId: 'lab.curtain',
+    region: 'application',
+  });
   reveal.effect.params = {
-    ...reveal.effect.params, direction: 'reveal', intensity: 1,
+    ...reveal.effect.params,
+    direction: 'reveal',
+    intensity: 1,
   };
   reveal.effect.depth.order = 1;
 
   if (settings.demo === 'collapse') {
     return [
-      curtain, collapse, reveal,
-      createRegistration(settings, 'telemetry', 'lab.telemetry', 'application'),
+      curtain,
+      collapse,
+      reveal,
+      createRegistration(settings, {
+        id: 'telemetry',
+        definitionId: 'lab.telemetry',
+        region: 'application',
+      }),
     ];
   }
 
-  const narrative = createRegistration(settings, 'narrative-dark', 'lab.dark', 'narrativeFrame');
+  const narrative = createRegistration(
+    settings,
+    {
+      id: 'narrative-dark',
+      definitionId: 'lab.dark',
+      region: 'narrativeFrame',
+    },
+  );
   narrative.effect.params = {
-    ...narrative.effect.params, direction: 'grow', intensity: 1,
+    ...narrative.effect.params,
+    direction: 'grow',
+    intensity: 1,
   };
 
   return [
-    narrative, curtain, collapse, reveal,
-    createRegistration(settings, 'telemetry', 'lab.telemetry', 'application'),
+    narrative,
+    curtain,
+    collapse,
+    reveal,
+    createRegistration(settings, {
+      id: 'telemetry',
+      definitionId: 'lab.telemetry',
+      region: 'application',
+    }),
   ];
 };
 
 export const registrationsFor = (settings: Settings): VisualEffectRegistration[] => {
   if (settings.demo === 'toolbar') {
-    const frame = createRegistration(settings, 'toolbar-frame', 'lab.toolbar', 'toolbarFrame');
-    const content = createRegistration(settings, 'toolbar-content', 'lab.toolbar', 'toolbar');
+    const frame = createRegistration(
+      settings,
+      {
+        id: 'toolbar-frame',
+        definitionId: 'lab.toolbar',
+        region: 'toolbarFrame',
+      },
+    );
+    const content = createRegistration(
+      settings,
+      {
+        id: 'toolbar-content',
+        definitionId: 'lab.toolbar',
+        region: 'toolbar',
+      },
+    );
     frame.effect.depth.plane = 'aboveNarrative';
     content.effect.depth.plane = settings.plane;
     content.effect.visibility = {};
@@ -163,12 +274,32 @@ export const registrationsFor = (settings: Settings): VisualEffectRegistration[]
   }
 
   if (settings.demo === 'advancing') {
-    return [createRegistration(settings, 'advancing', 'lab.advancing', 'application')];
+    return [
+      createRegistration(settings, {
+        id: 'advancing',
+        definitionId: 'lab.advancing',
+        region: 'application',
+      }),
+    ];
   }
 
   if (settings.demo === 'ball') {
-    const rangeBall = createRegistration(settings, 'range-ball', 'lab.ball', 'narrativeFrame');
-    const pageBall = createRegistration(settings, 'page-ball', 'lab.ball', 'narrativeFrame');
+    const rangeBall = createRegistration(
+      settings,
+      {
+        id: 'range-ball',
+        definitionId: 'lab.ball',
+        region: 'narrativeFrame',
+      },
+    );
+    const pageBall = createRegistration(
+      settings,
+      {
+        id: 'page-ball',
+        definitionId: 'lab.ball',
+        region: 'narrativeFrame',
+      },
+    );
     pageBall.lifetime = { type: 'page', page: 1 };
 
     return [rangeBall, pageBall];
@@ -179,40 +310,82 @@ export const registrationsFor = (settings: Settings): VisualEffectRegistration[]
   }
 
   if (settings.demo === 'darkness') {
-    return [createRegistration(settings, 'darkness', 'lab.dark', settings.region)];
+    return [
+      createRegistration(settings, {
+        id: 'darkness',
+        definitionId: 'lab.dark',
+        region: settings.region,
+      }),
+    ];
   }
 
   if (settings.demo === 'edges') {
-    const edge = createRegistration(settings, 'edges', 'lab.edges', 'application');
+    const edge = createRegistration(settings, {
+      id: 'edges',
+      definitionId: 'lab.edges',
+      region: 'application',
+    });
     edge.effect.params = {
-      ...edge.effect.params, edges: true, intensity: 1,
+      ...edge.effect.params,
+      edges: true,
+      intensity: 1,
     };
 
     return [edge];
   }
 
   if (settings.demo === 'smoke') {
-    const smoke = createRegistration(settings, 'smoke', 'lab.smoke', settings.region);
+    const smoke = createRegistration(settings, {
+      id: 'smoke',
+      definitionId: 'lab.smoke',
+      region: settings.region,
+    });
 
     return [smoke];
   }
 
   if (settings.demo === 'through') {
     if (settings.composition === 'single') {
-      return [createRegistration(settings, 'through', 'lab.through', settings.region)];
+      return [
+        createRegistration(settings, {
+          id: 'through',
+          definitionId: 'lab.through',
+          region: settings.region,
+        }),
+      ];
     }
 
     return [
-      createRegistration(settings, 'through-narrative', 'lab.through', 'narrativeFrame'),
-      createRegistration(settings, 'through-viewport', 'lab.through', 'storyViewport'),
-      createRegistration(settings, 'through-application', 'lab.through', settings.region),
+      createRegistration(settings, {
+        id: 'through-narrative',
+        definitionId: 'lab.through',
+        region: 'narrativeFrame',
+      }),
+      createRegistration(settings, {
+        id: 'through-viewport',
+        definitionId: 'lab.through',
+        region: 'storyViewport',
+      }),
+      createRegistration(settings, {
+        id: 'through-application',
+        definitionId: 'lab.through',
+        region: settings.region,
+      }),
     ];
   }
 
   if (settings.demo === 'single') {
     return [
-      createRegistration(settings, 'single', 'lab.single', 'application'),
-      createRegistration(settings, 'telemetry', 'lab.telemetry', 'application'),
+      createRegistration(settings, {
+        id: 'single',
+        definitionId: 'lab.single',
+        region: 'application',
+      }),
+      createRegistration(settings, {
+        id: 'telemetry',
+        definitionId: 'lab.telemetry',
+        region: 'application',
+      }),
     ];
   }
 

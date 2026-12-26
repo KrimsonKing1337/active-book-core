@@ -19,17 +19,19 @@ export const Smoke = (props: VisualRendererProps) => {
     }
 
     const effect = startCssAnimation({
-      node: cloud, className: styles.Fade, duration: numberParam(props.params, 'duration', 2000),
+      node: cloud,
+      className: styles.Fade,
+      duration: numberParam(props.params, { name: 'duration', fallback: 2000 }),
     });
 
     return { animations: [effect.animation], cleanup: effect.cleanup };
   });
-  const count = Math.round(6 + numberParam(props.params, 'intensity', 0.8) * 20);
-  const duration = 2500 / numberParam(props.params, 'speed', 1);
+  const count = Math.round(6 + numberParam(props.params, { name: 'intensity', fallback: 0.8 }) * 20);
+  const duration = 2500 / numberParam(props.params, { name: 'speed', fallback: 1 });
   const particles = Array.from({ length: count }, (_, index) => index);
   const style: CSSProperties = {
-    color: stringParam(props.params, 'color', '#c8d9e9'),
-    opacity: numberParam(props.params, 'opacity', 1),
+    color: stringParam(props.params, { name: 'color', fallback: '#c8d9e9' }),
+    opacity: numberParam(props.params, { name: 'opacity', fallback: 1 }),
   };
 
   return (

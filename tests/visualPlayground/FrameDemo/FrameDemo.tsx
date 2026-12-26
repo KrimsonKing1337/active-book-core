@@ -14,23 +14,30 @@ export const FrameDemo = (props: VisualRendererProps) => {
     playing,
     active,
   } = useAnimationPlayback(props, () => ({ animations: [] }));
-  const duration = numberParam(props.params, 'duration', 2000);
-  const color = stringParam(props.params, 'color', '#70d9c5');
-  const position = stringParam(props.params, 'frameAnchor', 'top-left');
-  const offsetX = `${numberParam(props.params, 'offsetX', 0)}px`;
+  const duration = numberParam(props.params, { name: 'duration', fallback: 2000 });
+  const color = stringParam(props.params, { name: 'color', fallback: '#70d9c5' });
+  const position = stringParam(props.params, { name: 'frameAnchor', fallback: 'top-left' });
+  const offsetX = `${numberParam(props.params, { name: 'offsetX', fallback: 0 })}px`;
   const playState = playing ? 'running' : 'paused';
   const animation = {
-    preset: active ? stringParam(props.params, 'framePreset', 'pulse') : 'none', duration, playState,
+    preset: active ? stringParam(props.params, { name: 'framePreset', fallback: 'pulse' }) : 'none',
+    duration,
+    playState,
   };
   const shadowParams = {
     kind: 'shadow',
     shadow: {
       id: 'playground-shadow',
-      sides: ['top', 'right', 'bottom', 'left'],
+      sides: [
+        'top',
+        'right',
+        'bottom',
+        'left',
+      ],
       thickness: 45,
       position,
       offsetX,
-      style: { color, opacity: numberParam(props.params, 'intensity', 0.8) },
+      style: { color, opacity: numberParam(props.params, { name: 'intensity', fallback: 0.8 }) },
       animation,
     },
   };
@@ -44,7 +51,9 @@ export const FrameDemo = (props: VisualRendererProps) => {
       offsetX,
       style: { color: '#f5deb1' },
       animation: {
-        preset: active ? 'scroll' : 'none', duration: duration * 4, playState,
+        preset: active ? 'scroll' : 'none',
+        duration: duration * 4,
+        playState,
       },
     },
   };
@@ -52,7 +61,7 @@ export const FrameDemo = (props: VisualRendererProps) => {
   return (
     <div
       className={styles.Frame}
-      style={{ opacity: numberParam(props.params, 'opacity', 1) }}
+      style={{ opacity: numberParam(props.params, { name: 'opacity', fallback: 1 }) }}
       data-demo-effect={props.id}
       data-token={token}
       data-run-status={status}

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { clickOutside, openDialogs, travel, waitPosition } from './readerDialogsFixture.js';
+import {
+  clickOutside,
+  openDialogs,
+  travel,
+  waitPosition,
+} from './readerDialogsFixture.js';
 
 test('mobile Page0 camera warning stays mandatory and confirmation continues initialization', async (context) => {
   const { page } = await openDialogs(context, {
@@ -74,23 +79,26 @@ test('WelcomeTour confirms after delay, highlights controls, and supports skip a
   assert.equal(await page.evaluate(() => window.readDialogState().config.welcomeTour), false);
 });
 
-test('Nav swipe notice is delayed, remembers confirmation and retains the original navigation behavior', async (context) => {
-  const { page } = await openDialogs(context);
-  const next = page.getByRole('button', { name: 'Следующая страница', exact: true });
-  await next.click();
-  const dialog = page.getByRole('dialog', { name: 'Вы можете использовать свайпы', exact: true });
-  await dialog.waitFor();
-  assert.ok(await dialog.getByRole('button', { name: /^Хорошо/ }).isDisabled());
-  await dialog.getByRole('button', { name: 'Хорошо', exact: true }).click();
-  await dialog.waitFor({ state: 'detached' });
-  await waitPosition(page, 'base');
-  assert.equal(await page.evaluate(() => window.readDialogState().main.pageId), 'page-a');
-  await next.click();
-  await page.getByTestId('second-page').waitFor();
-  assert.equal(await page.getByRole('dialog').count(), 0);
-  await page.getByRole('button', { name: 'Предыдущая страница', exact: true }).click();
-  await page.getByTestId('reader-content').waitFor();
-  await next.click();
-  await page.getByTestId('second-page').waitFor();
-  assert.equal(await page.getByRole('dialog').count(), 0);
-});
+test(
+  'Nav swipe notice is delayed, remembers confirmation and retains the original navigation behavior',
+  async (context) => {
+    const { page } = await openDialogs(context);
+    const next = page.getByRole('button', { name: 'Следующая страница', exact: true });
+    await next.click();
+    const dialog = page.getByRole('dialog', { name: 'Вы можете использовать свайпы', exact: true });
+    await dialog.waitFor();
+    assert.ok(await dialog.getByRole('button', { name: /^Хорошо/ }).isDisabled());
+    await dialog.getByRole('button', { name: 'Хорошо', exact: true }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await waitPosition(page, 'base');
+    assert.equal(await page.evaluate(() => window.readDialogState().main.pageId), 'page-a');
+    await next.click();
+    await page.getByTestId('second-page').waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    await page.getByRole('button', { name: 'Предыдущая страница', exact: true }).click();
+    await page.getByTestId('reader-content').waitFor();
+    await next.click();
+    await page.getByTestId('second-page').waitFor();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+  },
+);

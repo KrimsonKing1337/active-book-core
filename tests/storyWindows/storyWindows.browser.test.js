@@ -16,6 +16,7 @@ test('one Redux window replaces content and ignores stale callbacks without losi
   await page.getByRole('dialog', { name: 'Окно A', exact: true }).waitFor();
   const first = await page.evaluate(() => {
     window.windowFixture.captureCallbacks();
+
     return window.windowFixture.getState().activeWindow;
   });
 

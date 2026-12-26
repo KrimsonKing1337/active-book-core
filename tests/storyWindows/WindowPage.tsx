@@ -7,7 +7,9 @@ import { StoryWindowHost, useStoryWindowActions } from '../../src/components/Sto
 
 import { api } from './api';
 
-export const WindowPage = ({ pageId }: { pageId: string }) => {
+export const WindowPage = ({ pageId }: {
+  pageId: string
+}) => {
   const {
     open,
     requestClose,
@@ -29,7 +31,11 @@ export const WindowPage = ({ pageId }: { pageId: string }) => {
       api.lateForceClose = () => forceClose(active.instanceId);
       api.lateOpen = () => open({ contentId: 'stale-page' });
     };
-  }, [open, requestClose, forceClose]);
+  }, [
+    open,
+    requestClose,
+    forceClose,
+  ]);
 
   const resolveContent = (contentId: string): StoryWindowContent => {
     return {

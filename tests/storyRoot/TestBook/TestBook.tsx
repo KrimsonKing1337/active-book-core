@@ -32,7 +32,9 @@ export const TestBook = () => {
       <button
         data-testid="grow-book"
         style={{
-          position: 'fixed', top: 0, right: 0,
+          position: 'fixed',
+          top: 0,
+          right: 0,
         }}
         onClick={() => setPages(5)}
       >

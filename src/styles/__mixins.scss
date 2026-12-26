@@ -1,11 +1,15 @@
 @use "./__variables.scss" as variables;
 
-@mixin scrollbar($transitionAdd: '') {
-  $transition: border-color 0.75s linear;
-
+@function -with-leading-transition($transition, $transitionAdd) {
   @if $transitionAdd != '' {
-    $transition: #{$transitionAdd}, $transition;
+    @return #{$transitionAdd}, $transition;
   }
+
+  @return $transition;
+}
+
+@mixin scrollbar($transitionAdd: '') {
+  $transition: -with-leading-transition(border-color 0.75s linear, $transitionAdd);
 
   border-color: transparent;
 
@@ -43,11 +47,7 @@
 }
 
 @mixin hover-default($transitionAdd: '') {
-  $transition: opacity #{variables.$transitionDefault};
-
-  @if $transitionAdd != '' {
-    $transition: #{$transitionAdd}, $transition;
-  }
+  $transition: -with-leading-transition(opacity #{variables.$transitionDefault}, $transitionAdd);
 
   transition: $transition;
 

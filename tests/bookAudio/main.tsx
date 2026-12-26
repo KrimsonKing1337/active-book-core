@@ -1,13 +1,15 @@
 import { StrictMode } from 'react';
+
 import { createRoot } from 'react-dom/client';
 import { Howler } from 'howler';
 
 import type { AudioEffect } from '@active-book/types';
 
-import { AppWrapper } from '@components';
 import { StoreProvider, store } from '@store';
 import { mainActions } from '@store/main';
 import { initialState as defaultConfig } from '@store/config/slice';
+
+import { AppWrapper } from '@components';
 
 import '@active-book/common/styles';
 import '../../src/styles/styles.scss';
@@ -58,15 +60,19 @@ if (mode === 'generations') {
     pageSound(3),
   ];
 } else if (mode === 'commands') {
-  audioDescriptions = [{
-    ...audioDescriptions[0],
-    delay: 1000,
-  }];
+  audioDescriptions = [
+    {
+      ...audioDescriptions[0],
+      delay: 1000,
+    },
+  ];
 } else if (mode === 'wait') {
-  audioDescriptions = [{
-    ...pageSound(1),
-    waitTillTheEnd: true,
-  }];
+  audioDescriptions = [
+    {
+      ...pageSound(1),
+      waitTillTheEnd: true,
+    },
+  ];
 }
 
 const observed = new WeakSet<object>();
@@ -110,10 +116,19 @@ root.render(
   <StrictMode>
     <StoreProvider>
       <AppWrapper
-        storyPages={['one', 'two', 'three', 'four'].map((id) => ({ id, content: <p>{id}</p> }))}
+        storyPages={[
+          'one',
+          'two',
+          'three',
+          'four',
+        ].map((id) => ({ id, content: <p>{id}</p> }))}
         initialPageId={initialPageId}
         audioDescriptions={audioDescriptions}
-        config={{ id: 'book-audio', pages: 4, defaultTheme: 'dark' }}
+        config={{
+          id: 'book-audio',
+          pages: 4,
+          defaultTheme: 'dark',
+        }}
         tableOfContents={[]}
         editorTools={<button type="button">Enable audio</button>}
       />

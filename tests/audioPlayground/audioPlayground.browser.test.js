@@ -313,16 +313,34 @@ for (const transport of ['web-audio', 'html5']) {
       const { HowlWrapper } = await import('/src/utils/effects/audio/HowlWrapper.ts');
 
       const load = (audio) => new Promise((resolve) => audio.observeLoad(resolve));
-      const first = new HowlWrapper({ id: 'probe', src, loop: true });
+      const first = new HowlWrapper({
+        id: 'probe',
+        src,
+        loop: true,
+      });
       const firstLoad = await load(first);
       await first.play();
-      const second = new HowlWrapper({ id: 'probe', src, loop: true });
+      const second = new HowlWrapper({
+        id: 'probe',
+        src,
+        loop: true,
+      });
       const secondLoad = await load(second);
 
-      return { first, second, firstLoad, secondLoad };
+      return {
+        first,
+        second,
+        firstLoad,
+        secondLoad,
+      };
     }, source);
 
-    assert.deepEqual(await pair.evaluate(({ first, second, firstLoad, secondLoad }) => ({
+    assert.deepEqual(await pair.evaluate(({
+      first,
+      second,
+      firstLoad,
+      secondLoad,
+    }) => ({
       firstLoad,
       secondLoad,
       firstPlaying: first.playing(),
@@ -340,11 +358,17 @@ for (const transport of ['web-audio', 'html5']) {
     const result = await pair.evaluate(async ({ first, second }) => {
       let attempts = 0;
       let acceptedStarts = 0;
-      second.onPlay = () => { acceptedStarts += 1; };
+      second.onPlay = () => {
+        acceptedStarts += 1;
+      };
       const cancel = second.requestPlayback({
         withFadeIn: false,
         canStart: () => true,
-        acceptStart: () => { attempts += 1; return true; },
+        acceptStart: () => {
+          attempts += 1;
+
+          return true;
+        },
         fail: () => {},
       });
       cancel();
@@ -355,14 +379,24 @@ for (const transport of ['web-audio', 'html5']) {
         second.requestPlayback({
           withFadeIn: false,
           canStart: () => true,
-          acceptStart: () => { resolve(true); return true; },
+          acceptStart: () => {
+            resolve(true);
+
+            return true;
+          },
           fail: () => resolve(false),
         });
       });
       const playingVoices = second.howlInst._sounds.filter(({ _id }) => second.howlInst.playing(_id)).length;
       await second.unload({ immediate: true });
 
-      return { attempts, acceptedStarts, readyAfterUnload, accepted, playingVoices };
+      return {
+        attempts,
+        acceptedStarts,
+        readyAfterUnload,
+        accepted,
+        playingVoices,
+      };
     });
 
     assert.deepEqual(result, {
@@ -373,7 +407,9 @@ for (const transport of ['web-audio', 'html5']) {
       playingVoices: 1,
     });
     assert.equal(requests.get(source), afterPreparation);
-    if (transport === 'web-audio') assert.equal(afterPreparation, 1);
+    if (transport === 'web-audio') {
+      assert.equal(afterPreparation, 1);
+    }
     context.diagnostic(JSON.stringify({
       transport,
       requestsForConcurrentLoads: requests.get(concurrentSource),
@@ -413,7 +449,9 @@ for (const transport of ['web-audio', 'html5']) {
       const { store } = await import('/src/store/index.ts');
       const unsubscribe = store.subscribe(() => {
         const audio = store.getState().audioEffects.audioInstances.repeat;
-        if (!audio || audio === previous) return;
+        if (!audio || audio === previous) {
+          return;
+        }
 
         unsubscribe();
         const onPlay = audio.onPlay;

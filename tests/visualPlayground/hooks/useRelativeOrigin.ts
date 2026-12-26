@@ -19,7 +19,9 @@ export const useRelativeOrigin = ({
   y = 0.5,
 }: RelativeOriginOptions) => {
   const [origin, setOrigin] = useState({
-    x: 0, y: 0, radius: 0,
+    x: 0,
+    y: 0,
+    radius: 0,
   });
 
   useLayoutEffect(() => {
@@ -51,7 +53,13 @@ export const useRelativeOrigin = ({
     measure();
 
     return () => observer.disconnect();
-  }, [source, target, enabled, x, y]);
+  }, [
+    source,
+    target,
+    enabled,
+    x,
+    y,
+  ]);
 
   return origin;
 };

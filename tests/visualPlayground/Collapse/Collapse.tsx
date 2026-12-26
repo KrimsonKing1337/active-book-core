@@ -21,7 +21,7 @@ export const Collapse = (props: VisualRendererProps) => {
     const effect = startCssAnimation({
       node: viewport,
       className: styles.Collapse,
-      duration: numberParam(props.params, 'duration', 2000),
+      duration: numberParam(props.params, { name: 'duration', fallback: 2000 }),
     });
 
     return { animations: [effect.animation], cleanup: effect.cleanup };

@@ -37,7 +37,10 @@ test('reader panels leave the tab order while closing and restore their opener',
   }
 
   await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest('[data-book-window-open="false"]'))), false);
+  assert.equal(
+    await page.evaluate(() => Boolean(document.activeElement.closest('[data-book-window-open="false"]'))),
+    false,
+  );
   assert(!(await accessibleNames(cdp)).includes('Общая громкость'));
 
   await menuButton.focus();

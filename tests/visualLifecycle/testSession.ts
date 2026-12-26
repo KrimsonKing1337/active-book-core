@@ -13,10 +13,14 @@ import { metrics } from './metrics';
 
 const definitions: VisualEffectDefinition[] = [
   {
-    id: 'counter', defaultParams: { step: 1, label: 'default label' }, Renderer: CounterRenderer,
+    id: 'counter',
+    defaultParams: { step: 1, label: 'default label' },
+    Renderer: CounterRenderer,
   },
   {
-    id: 'static', defaultParams: { label: 'static default' }, Renderer: StaticRenderer,
+    id: 'static',
+    defaultParams: { label: 'static default' },
+    Renderer: StaticRenderer,
   },
 ];
 
@@ -44,13 +48,17 @@ visualEffects.register(registration);
 visualEffects.register({ ...registration, effect: { ...registration.effect, id: 'range-b' } });
 visualEffects.register({
   effect: {
-    ...registration.effect, id: 'page', params: { step: 2 },
+    ...registration.effect,
+    id: 'page',
+    params: { step: 2 },
   },
   lifetime: { type: 'page', page: 1 },
 });
 visualEffects.register({
   effect: {
-    ...registration.effect, id: 'static', definitionId: 'static',
+    ...registration.effect,
+    id: 'static',
+    definitionId: 'static',
   },
   lifetime: { type: 'range', range: [{ from: 1, to: 5 }] },
 });

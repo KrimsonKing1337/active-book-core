@@ -1,14 +1,18 @@
 import { StrictMode, use } from 'react';
+
 import { createRoot } from 'react-dom/client';
 
 import type { HardwareEffect } from '@active-book/types';
 
-import { AppWrapper } from '@components';
-import { AppModeContext } from '@components/App/AppModeContext';
-import { useHardwareController, useVibration } from '@hooks/effects';
 import { StoreProvider, store } from '@store';
 import { configActions } from '@store/config';
 import { mainActions } from '@store/main';
+
+import { useHardwareController, useVibration } from '@hooks/effects';
+
+import { AppModeContext } from '@components/App/AppModeContext';
+import { AppWrapper } from '@components';
+
 import { configureNativeHardware } from '@utils/effects/nativeHardware';
 
 import '@active-book/common/styles';
@@ -32,16 +36,19 @@ configureNativeHardware({
   vibration: {
     vibrate: (duration) => {
       writes.push(`motor:${duration}`);
+
       return true;
     },
   },
   flashlight: {
     isAvailable: () => {
       writes.push('camera:request');
+
       return camera.promise;
     },
     setEnabled: (enabled) => {
       writes.push(`torch:${enabled}`);
+
       return true;
     },
   },
@@ -61,7 +68,10 @@ const Controls = () => {
   );
 };
 
-const PreparedPage = ({ loading, name }: { loading: Promise<void>; name: string }) => {
+const PreparedPage = ({ loading, name }: {
+  loading: Promise<void>;
+  name: string
+}) => {
   use(loading);
 
   return <p>{name}</p>;
@@ -116,7 +126,11 @@ createRoot(document.getElementById('root')!).render(
       <StoreProvider>
         <AppWrapper
           initialPageId="first"
-          config={{ id: 'hardware-playback', pages: 3, defaultTheme: 'dark' }}
+          config={{
+            id: 'hardware-playback',
+            pages: 3,
+            defaultTheme: 'dark',
+          }}
           hardwareEffects={effects}
           tableOfContents={[]}
           storyPages={[

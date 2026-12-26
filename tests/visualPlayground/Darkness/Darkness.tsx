@@ -1,6 +1,10 @@
 import type { CSSProperties } from 'react';
 
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 
 import type { VisualRendererProps } from '@active-book/types';
 
@@ -20,14 +24,14 @@ export const Darkness = (props: VisualRendererProps) => {
   const animationRef = useRef<Animation | null>(null);
   const { elements } = useStoryRegions();
   const { params, id } = props;
-  const direction = stringParam(params, 'direction', 'grow');
+  const direction = stringParam(params, { name: 'direction', fallback: 'grow' });
   const edges = params.edges === true;
   const origin = useRelativeOrigin({
     enabled: !edges,
     source: elements.narrativeFrame,
     target: nodeRef,
-    x: numberParam(params, 'originX', 50) / 100,
-    y: numberParam(params, 'originY', 50) / 100,
+    x: numberParam(params, { name: 'originX', fallback: 50 }) / 100,
+    y: numberParam(params, { name: 'originY', fallback: 50 }) / 100,
   });
   const center = `${origin.x}px ${origin.y}px`;
   const full = `circle(${origin.radius}px at ${center})`;
@@ -43,7 +47,12 @@ export const Darkness = (props: VisualRendererProps) => {
 
 
     return [{ clipPath: empty }, { clipPath: full }];
-  }, [full, empty, origin.radius, direction]);
+  }, [
+    full,
+    empty,
+    origin.radius,
+    direction,
+  ]);
 
   const {
     token,
@@ -59,14 +68,16 @@ export const Darkness = (props: VisualRendererProps) => {
     if (edges) {
       animationRef.current = null;
       const effect = startCssAnimation({
-        node, className: styles.Edges, duration: numberParam(params, 'duration', 2000),
+        node,
+        className: styles.Edges,
+        duration: numberParam(params, { name: 'duration', fallback: 2000 }),
       });
 
       return { animations: [effect.animation], cleanup: effect.cleanup };
     }
 
     const animation = node.animate(keyframes, {
-      duration: numberParam(params, 'duration', 2000),
+      duration: numberParam(params, { name: 'duration', fallback: 2000 }),
       fill: 'both',
       easing: 'linear',
     });
@@ -92,8 +103,11 @@ export const Darkness = (props: VisualRendererProps) => {
   }
 
   const style: CSSProperties = {
-    backgroundColor: stringParam(params, 'color', '#11131f'),
-    opacity: numberParam(params, 'intensity', 1) * numberParam(params, 'opacity', 1),
+    backgroundColor: stringParam(params, { name: 'color', fallback: '#11131f' }),
+    opacity: numberParam(params, { name: 'intensity', fallback: 1 }) * numberParam(
+      params,
+      { name: 'opacity', fallback: 1 },
+    ),
     maskImage,
     visibility: active ? 'visible' : 'hidden',
   };

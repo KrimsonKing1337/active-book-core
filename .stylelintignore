@@ -1,2 +1,6 @@
-reset.scss
-__mixins.scss
+**/lib/**
+**/dist/**
+**/dist-book/**
+**/coverage/**
+**/test-results/**
+tests/visualPlayground/artifacts/**

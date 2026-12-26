@@ -46,9 +46,11 @@ export const Content = () => {
 
       <p data-testid="interactive-paragraph" style={{ maxWidth: '14em' }}>
         <span data-testid="phrase-prefix">До: </span>
+
         <InteractiveText onClick={() => setPhraseClicks((count) => count + 1)}>
           <strong>Длинная фраза</strong>{' с '}<em>несколькими стилями</em>{' текста и завершающим словом'}
         </InteractiveText>
+
         {'. '}
         <a href="#phrase-activations">Обычная ссылка</a>
       </p>
@@ -59,10 +61,12 @@ export const Content = () => {
         <>
           <p>
             {'Смотреть '}
+
             <InteractiveText ref={firstRef} aria-haspopup="dialog" onClick={first.open}>
               Видео A
             </InteractiveText>
-            {'.'}
+
+            .
           </p>
 
           <FixtureDialog target={first.target} title="Видео A" mode="media">
@@ -100,7 +104,9 @@ export const Content = () => {
         <InteractiveText style={{ color: '#fd0', fontWeight: 'bold' }} aria-haspopup="dialog" onClick={note.open}>
           Комментарий автора
         </InteractiveText>
+
         {' · '}
+
         <InteractiveText aria-haspopup="dialog" onClick={imageWindow.open}>
           Секрет
         </InteractiveText>

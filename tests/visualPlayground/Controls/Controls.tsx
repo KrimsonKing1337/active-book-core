@@ -36,23 +36,83 @@ export const Controls = ({
   onStop,
 }: ControlsProps) => {
   const isBall = settings.demo === 'ball';
-  const isComposed = ['collapse', 'sequence', 'single'].includes(settings.demo);
-  const hasFixedRegions = isComposed || ['edges', 'advancing', 'toolbar'].includes(settings.demo);
+  const isComposed = [
+    'collapse',
+    'sequence',
+    'single',
+  ].includes(settings.demo);
+  const hasFixedRegions = isComposed || [
+    'edges',
+    'advancing',
+    'toolbar',
+  ].includes(settings.demo);
   const fixedRegion = settings.demo === 'toolbar' ? 'toolbarFrame' : 'application';
   const durationLabel = isComposed && settings.demo !== 'single' ? 'Длительность этапа, мс' : 'Длительность, мс';
   const sliders: readonly [keyof Settings, string, number, number, number][] = [
-    ['duration', durationLabel, 300, 10000, 100],
-    ['intensity', 'Интенсивность', 0.1, 1, 0.05],
-    ['speed', 'Скорость дыма', 0.3, 3, 0.1],
-    ['originX', 'Точка возникновения X, %', 0, 100, 1],
-    ['originY', 'Точка возникновения Y, %', 0, 100, 1],
-    ['width', 'Ширина приложения, px', 320, 1400, 10],
-    ['height', 'Высота приложения, px', 360, 900, 10],
-    ['storySize', 'Размер StoryRoot, %', 45, 100, 1],
+    [
+      'duration',
+      durationLabel,
+      300,
+      10000,
+      100,
+    ],
+    [
+      'intensity',
+      'Интенсивность',
+      0.1,
+      1,
+      0.05,
+    ],
+    [
+      'speed',
+      'Скорость дыма',
+      0.3,
+      3,
+      0.1,
+    ],
+    [
+      'originX',
+      'Точка возникновения X, %',
+      0,
+      100,
+      1,
+    ],
+    [
+      'originY',
+      'Точка возникновения Y, %',
+      0,
+      100,
+      1,
+    ],
+    [
+      'width',
+      'Ширина приложения, px',
+      320,
+      1400,
+      10,
+    ],
+    [
+      'height',
+      'Высота приложения, px',
+      360,
+      900,
+      10,
+    ],
+    [
+      'storySize',
+      'Размер StoryRoot, %',
+      45,
+      100,
+      1,
+    ],
   ];
   const visibleSliders = sliders.filter(([name]) => {
     if (isBall) {
-      return ['width', 'height', 'storySize'].includes(name);
+      return [
+        'width',
+        'height',
+        'storySize',
+      ].includes(name);
     }
 
     if (name === 'originX' || name === 'originY') {
@@ -241,7 +301,13 @@ export const Controls = ({
 
         )}
 
-        {visibleSliders.map(([name, label, min, max, step]) => {
+        {visibleSliders.map(([
+          name,
+          label,
+          min,
+          max,
+          step,
+        ]) => {
           return (
             <label key={name}>
               <span>

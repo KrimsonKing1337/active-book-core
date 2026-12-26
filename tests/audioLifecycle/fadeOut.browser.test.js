@@ -110,7 +110,11 @@ test('replacing a fade removes scheduled Howler automation even after its interv
     signal.close();
     await audio.unload();
 
-    return { completed, previousCompleted, residual };
+    return {
+      completed,
+      previousCompleted,
+      residual,
+    };
   });
 
   assert.equal(result.completed, true);

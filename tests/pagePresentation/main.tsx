@@ -8,10 +8,17 @@ import { createRoot } from 'react-dom/client';
 
 import type { VisualEffectRegistration, VisualRendererProps } from '@active-book/types';
 
-import { AppWrapper, Carousel, DotLottieReact, Img, Video } from '@components';
 import { StoreProvider, store } from '@store';
 import { mainActions } from '@store/main';
 import { initialState as defaultConfig } from '@store/config/slice';
+
+import {
+  AppWrapper,
+  Carousel,
+  DotLottieReact,
+  Img,
+  Video,
+} from '@components';
 
 import '@active-book/common/styles';
 import '../../src/styles/styles.scss';
@@ -26,7 +33,13 @@ const primary = new Promise<void>((resolve) => {
   resolvePrimary = resolve;
 });
 
-const timeline: { event: string; visitId?: number; time: number; hidden?: boolean; loader?: boolean }[] = [];
+const timeline: {
+  event: string;
+  visitId?: number;
+  time: number;
+  hidden?: boolean;
+  loader?: boolean
+}[] = [];
 
 let lastPresented: number | undefined;
 
@@ -70,9 +83,19 @@ const AsyncPrimary = () => {
     <>
       <button type="button" onClick={() => mark('interaction')}>Story action</button>
       <Img src="/delayed-page.svg" />
+
       {new URLSearchParams(location.search).has('dotlottie') && (
-        <DotLottieReact src="/broken-animation.json" autoplay eventListeners={[{ event: 'play', handler: () => mark('lottie') }]} />
+        <DotLottieReact
+          src="/broken-animation.json"
+          autoplay
+          eventListeners={[
+            { event: 'play', handler: () => mark(
+              'lottie',
+            ) },
+          ]}
+        />
       )}
+
       <Video
         id="page-video"
         data-testid="page-video"
@@ -81,19 +104,27 @@ const AsyncPrimary = () => {
         loop
         onPlay={() => mark('video')}
       />
+
       {new URLSearchParams(location.search).has('carousel') && (
-        <Carousel slides={[
-          <p key="first">First slide</p>,
-          <Img key="image" data-testid="hidden-image" src="/delayed-slide.svg" loading="lazy" />,
-          <Video
-            key="video"
-            id="hidden-video"
-            data-testid="hidden-video"
-            src="/tests/unifiedVisualEffects/movie.webm?hidden"
-            preload="none"
-            onPlay={() => mark('hidden-video')}
-          />,
-        ]} />
+        <Carousel
+          slides={[
+            <p key="first">First slide</p>,
+            <Img
+              key="image"
+              data-testid="hidden-image"
+              src="/delayed-slide.svg"
+              loading="lazy"
+            />,
+            <Video
+              key="video"
+              id="hidden-video"
+              data-testid="hidden-video"
+              src="/tests/unifiedVisualEffects/movie.webm?hidden"
+              preload="none"
+              onPlay={() => mark('hidden-video')}
+            />,
+          ]}
+        />
       )}
     </>
   );
@@ -106,16 +137,18 @@ const RenderEffect = ({ ref }: VisualRendererProps) => {
   return <div ref={element} data-testid="animated-effect" className="presentation-animation" />;
 };
 
-const registrations: VisualEffectRegistration[] = [{
-  effect: {
-    id: 'animated-effect',
-    definitionId: 'test.animation',
-    params: {},
-    placement: { region: 'storyViewport' },
-    depth: { plane: 'belowNarrative' },
+const registrations: VisualEffectRegistration[] = [
+  {
+    effect: {
+      id: 'animated-effect',
+      definitionId: 'test.animation',
+      params: {},
+      placement: { region: 'storyViewport' },
+      depth: { plane: 'belowNarrative' },
+    },
+    lifetime: { type: 'range', range: [{ from: 1, to: 2 }] },
   },
-  lifetime: { type: 'range', range: [{ from: 1, to: 2 }] },
-}];
+];
 
 Object.assign(window, {
   presentationTest: {
@@ -131,17 +164,29 @@ createRoot(document.getElementById('root')!).render(
       <AppWrapper
         storyPages={[{ id: 'first', content: <AsyncPrimary /> }, { id: 'second', content: <p>Second story</p> }]}
         initialPageId="first"
-        config={{ id: 'presentation-test', pages: 2, defaultTheme: 'dark' }}
+        config={{
+          id: 'presentation-test',
+          pages: 2,
+          defaultTheme: 'dark',
+        }}
         tableOfContents={[]}
         registrations={registrations}
-        audioDescriptions={[{
-          id: 'page-audio',
-          src: '/tests/audioLifecycle/tone.wav?presentation',
-          lifetime: { type: 'page', page: 1 },
-          autoPlay: 'onRangeEnter',
-          loop: true,
-        }]}
-        definitions={[{ id: 'test.animation', defaultParams: {}, Renderer: RenderEffect }]}
+        audioDescriptions={[
+          {
+            id: 'page-audio',
+            src: '/tests/audioLifecycle/tone.wav?presentation',
+            lifetime: { type: 'page', page: 1 },
+            autoPlay: 'onRangeEnter',
+            loop: true,
+          },
+        ]}
+        definitions={[
+          {
+            id: 'test.animation',
+            defaultParams: {},
+            Renderer: RenderEffect,
+          },
+        ]}
         editorTools={<button type="button" onClick={() => mark('global')}>Global action</button>}
       />
     </StoreProvider>

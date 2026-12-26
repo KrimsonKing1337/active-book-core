@@ -32,7 +32,7 @@ const assertAligned = async (page) => {
     'width',
     'height',
   ]) {
-    near(outline[axis], viewport[axis], axis);
+    near(outline[axis], { expected: viewport[axis], label: axis });
   }
 };
 
@@ -103,9 +103,19 @@ const readEdges = () => {
       return null;
     }
 
-    const { left, top, right, bottom } = element.getBoundingClientRect();
+    const {
+      left,
+      top,
+      right,
+      bottom,
+    } = element.getBoundingClientRect();
 
-    return [left, top, right, bottom];
+    return [
+      left,
+      top,
+      right,
+      bottom,
+    ];
   };
 
   return {

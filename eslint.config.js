@@ -4,10 +4,14 @@ import jest from 'eslint-plugin-jest';
 
 export default defineConfig([
   globalIgnores([
-    '**/*.js',
     'eslint.config.js',
-    'lib',
+    '**/lib/',
+    '**/dist/',
+    '**/dist-book/',
+    '**/coverage/',
+    '**/test-results/',
     'scripts',
+    'tests/visualPlayground/artifacts/',
     'd.ts',
   ]),
   {
@@ -39,6 +43,47 @@ export default defineConfig([
       'jest/no-identical-title': 'error',
       'jest/prefer-to-have-length': 'warn',
       'jest/valid-expect': 'error',
+    },
+  },
+  {
+    files: ['tests/**/*.js'],
+    languageOptions: {
+      // Node runners and browser callbacks passed to Playwright.
+      globals: {
+        AbortController: 'readonly',
+        AudioWorkletNode: 'readonly',
+        CSSAnimation: 'readonly',
+        DOMException: 'readonly',
+        Event: 'readonly',
+        HTMLAudioElement: 'readonly',
+        HTMLMediaElement: 'readonly',
+        HTMLVideoElement: 'readonly',
+        KeyboardEvent: 'readonly',
+        URL: 'readonly',
+        addEventListener: 'readonly',
+        document: 'readonly',
+        getComputedStyle: 'readonly',
+        history: 'readonly',
+        localStorage: 'readonly',
+        location: 'readonly',
+        navigator: 'readonly',
+        performance: 'readonly',
+        process: 'readonly',
+        queueMicrotask: 'readonly',
+        requestAnimationFrame: 'readonly',
+        setTimeout: 'readonly',
+        window: 'readonly',
+      },
+    },
+  },
+  {
+    files: ['tests/**/*.worklet.js'],
+    languageOptions: {
+      globals: {
+        AudioWorkletProcessor: 'readonly',
+        currentFrame: 'readonly',
+        registerProcessor: 'readonly',
+      },
     },
   },
 ]);

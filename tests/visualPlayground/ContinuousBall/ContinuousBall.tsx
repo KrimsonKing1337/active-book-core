@@ -55,19 +55,29 @@ export const ContinuousBall = ({ id, ref }: VisualRendererProps) => {
 
     const animation = node.animate([
       {
-        left: '10%', top: '15%', transform: 'scale(1)',
+        left: '10%',
+        top: '15%',
+        transform: 'scale(1)',
       },
       {
-        left: '78%', top: '30%', transform: 'scale(1.2)',
+        left: '78%',
+        top: '30%',
+        transform: 'scale(1.2)',
       },
       {
-        left: '65%', top: '80%', transform: 'scale(0.9)',
+        left: '65%',
+        top: '80%',
+        transform: 'scale(0.9)',
       },
       {
-        left: '20%', top: '65%', transform: 'scale(1.1)',
+        left: '20%',
+        top: '65%',
+        transform: 'scale(1.1)',
       },
       {
-        left: '10%', top: '15%', transform: 'scale(1)',
+        left: '10%',
+        top: '15%',
+        transform: 'scale(1)',
       },
     ], {
       duration: 20000,
@@ -97,6 +107,7 @@ export const ContinuousBall = ({ id, ref }: VisualRendererProps) => {
         data-token={token}
         data-page-only={isPageOnly}
       />
+
       <output className={styles.Diagnostics} data-ball-diagnostics={id} data-mount={mount}>
         {isPageOnly ? 'Page 1' : 'Range 1–2, 4'} · {token} · mount {mount} · page {page} · running
       </output>

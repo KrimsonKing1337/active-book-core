@@ -17,7 +17,9 @@ const openBook = async (context, mode = '') => {
 test('range playback and position continue while the destination visit loads another sound', async (context) => {
   const page = await openBook(context);
   let release;
-  const gate = new Promise((resolve) => { release = resolve; });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
   context.after(() => release());
   await page.route('**/tone.wav?preparing', async (route) => {
     await gate;
@@ -25,7 +27,12 @@ test('range playback and position continue while the destination visit loads ano
   });
 
   const duringPreparation = await page.evaluate(async () => {
-    const { meter, readVoices, until, wait } = await import('/tests/audioLifecycle/fadeFixture.js');
+    const {
+      meter,
+      readVoices,
+      until,
+      wait,
+    } = await import('/tests/audioLifecycle/fadeFixture.js');
     const book = window.bookAudio;
     await until(() => book.plays.includes('range'));
     const audio = book.get('range');
@@ -66,88 +73,107 @@ test('range playback and position continue while the destination visit loads ano
     await until(() => signal.rms() < 0.00001);
     signal.close();
 
-    return { plays: book.plays, disposed: audio.isUnloading, playing: audio.playing() };
+    return {
+      plays: book.plays,
+      disposed: audio.isUnloading,
+      playing: audio.playing(),
+    };
   });
   assert.deepEqual(afterClose.plays, ['range']);
   assert.equal(afterClose.disposed, true);
   assert.equal(afterClose.playing, false);
 });
 
-test('retiring amplified audio restores the same voice and shortens a fade from its current output', async (context) => {
-  const page = await openBook(context, 'generations');
-  const result = await page.evaluate(async () => {
-    const { readVoices, timedMeter, until, wait } = await import('/tests/audioLifecycle/fadeFixture.js');
-    const book = window.bookAudio;
-    const signal = await timedMeter();
-    await until(() => book.plays.includes('sound-1'));
-    const first = book.get('sound-1');
-    const voiceId = readVoices(first)[0].id;
-    const clock = window.audioLifecycle.howler.ctx;
-    const baselineAt = clock.currentTime;
-    await signal.waitFor(baselineAt + 0.06);
-    const baseline = signal.rms(baselineAt + 0.02, baselineAt + 0.06);
+test(
+  'retiring amplified audio restores the same voice and shortens a fade from its current output',
+  async (context) => {
+    const page = await openBook(context, 'generations');
+    const result = await page.evaluate(async () => {
+      const {
+        readVoices,
+        timedMeter,
+        until,
+        wait,
+      } = await import('/tests/audioLifecycle/fadeFixture.js');
+      const book = window.bookAudio;
+      const signal = await timedMeter();
+      await until(() => book.plays.includes('sound-1'));
+      const first = book.get('sound-1');
+      const voiceId = readVoices(first)[0].id;
+      const clock = window.audioLifecycle.howler.ctx;
+      const baselineAt = clock.currentTime;
+      await signal.waitFor(baselineAt + 0.06);
+      const baseline = signal.rms(baselineAt + 0.02, baselineAt + 0.06);
 
-    book.navigate(4);
-    await wait(250);
-    const position = first.howlInst.seek(voiceId);
-    book.navigate(1);
-    const restoreAt = clock.currentTime;
-    await signal.waitFor(restoreAt + 0.06);
-    const beforeRestore = signal.rms(restoreAt - 0.04, restoreAt - 0.01);
-    const afterRestore = signal.rms(restoreAt + 0.02, restoreAt + 0.06);
-    const restored = {
-      sameAudio: book.get('sound-1') === first,
-      relativeVolume: first.relativeVolume,
-      sameVoice: readVoices(first)[0].id === voiceId,
-      advanced: first.howlInst.seek(voiceId) > position,
-    };
+      book.navigate(4);
+      await wait(250);
+      const position = first.howlInst.seek(voiceId);
+      book.navigate(1);
+      const restoreAt = clock.currentTime;
+      await signal.waitFor(restoreAt + 0.06);
+      const beforeRestore = signal.rms(restoreAt - 0.04, restoreAt - 0.01);
+      const afterRestore = signal.rms(restoreAt + 0.02, restoreAt + 0.06);
+      const restored = {
+        sameAudio: book.get('sound-1') === first,
+        relativeVolume: first.relativeVolume,
+        sameVoice: readVoices(first)[0].id === voiceId,
+        advanced: first.howlInst.seek(voiceId) > position,
+      };
 
-    book.navigate(2);
-    await until(() => book.plays.includes('sound-2'));
-    const second = book.get('sound-2');
-    await wait(120);
-    book.navigate(3);
-    const shortenAt = clock.currentTime;
-    const stallUntil = performance.now() + 145;
-    while (performance.now() < stallUntil) {
-      // Reproduce a missed main-thread timer without changing the audio clock.
-    }
+      book.navigate(2);
+      await until(() => book.plays.includes('sound-2'));
+      const second = book.get('sound-2');
+      await wait(120);
+      book.navigate(3);
+      const shortenAt = clock.currentTime;
+      const stallUntil = performance.now() + 145;
+      while (performance.now() < stallUntil) { /* Stall the main thread while the audio clock runs. */ }
 
-    await signal.waitFor(shortenAt + 0.17);
-    const beforeShorten = signal.rms(shortenAt - 0.04, shortenAt - 0.01);
-    const afterShorten = signal.rms(shortenAt + 0.035, shortenAt + 0.065);
-    const afterDeadline = signal.rms(shortenAt + 0.12, shortenAt + 0.17);
-    await until(() => first.isUnloading);
-    await until(() => book.plays.includes('sound-3'));
-    const third = book.get('sound-3');
-    book.close();
-    const closedAt = clock.currentTime;
-    await signal.waitFor(closedAt + 0.06);
-    const afterClose = signal.rms(closedAt + 0.02, closedAt + 0.06);
-    signal.close();
+      await signal.waitFor(shortenAt + 0.17);
+      const beforeShorten = signal.rms(shortenAt - 0.04, shortenAt - 0.01);
+      const afterShorten = signal.rms(shortenAt + 0.035, shortenAt + 0.065);
+      const afterDeadline = signal.rms(shortenAt + 0.12, shortenAt + 0.17);
+      await until(() => first.isUnloading);
+      await until(() => book.plays.includes('sound-3'));
+      const third = book.get('sound-3');
+      book.close();
+      const closedAt = clock.currentTime;
+      await signal.waitFor(closedAt + 0.06);
+      const afterClose = signal.rms(closedAt + 0.02, closedAt + 0.06);
+      signal.close();
 
-    return {
-      restored,
-      beforeRestore: beforeRestore / baseline,
-      afterRestore: afterRestore / baseline,
-      afterShorten: afterShorten / beforeShorten,
-      afterDeadline,
-      afterClose,
-      firstPlayCount: book.plays.filter((id) => id === 'sound-1').length,
-      disposed: [first, second, third].every((audio) => audio.isUnloading && !audio.playing()),
-    };
-  });
+      return {
+        restored,
+        beforeRestore: beforeRestore / baseline,
+        afterRestore: afterRestore / baseline,
+        afterShorten: afterShorten / beforeShorten,
+        afterDeadline,
+        afterClose,
+        firstPlayCount: book.plays.filter((id) => id === 'sound-1').length,
+        disposed: [
+          first,
+          second,
+          third,
+        ].every((audio) => audio.isUnloading && !audio.playing()),
+      };
+    });
 
-  context.diagnostic(JSON.stringify(result));
-  assert.deepEqual(result.restored, { sameAudio: true, relativeVolume: 150, sameVoice: true, advanced: true });
-  assert.equal(result.firstPlayCount, 1);
-  assert(result.beforeRestore > 0.4 && result.beforeRestore < 0.95);
-  assert(Math.abs(result.afterRestore - result.beforeRestore) < 0.18);
-  assert(result.afterShorten > 0.2 && result.afterShorten < 0.9);
-  assert(result.afterDeadline < 0.00001);
-  assert(result.afterClose < 0.00001);
-  assert.equal(result.disposed, true);
-});
+    context.diagnostic(JSON.stringify(result));
+    assert.deepEqual(result.restored, {
+      sameAudio: true,
+      relativeVolume: 150,
+      sameVoice: true,
+      advanced: true,
+    });
+    assert.equal(result.firstPlayCount, 1);
+    assert(result.beforeRestore > 0.4 && result.beforeRestore < 0.95);
+    assert(Math.abs(result.afterRestore - result.beforeRestore) < 0.18);
+    assert(result.afterShorten > 0.2 && result.afterShorten < 0.9);
+    assert(result.afterDeadline < 0.00001);
+    assert(result.afterClose < 0.00001);
+    assert.equal(result.disposed, true);
+  },
+);
 
 test('waitTillTheEnd restores the loop on re-entry and finishes the current iteration on exit', async (context) => {
   const page = await openBook(context, 'wait');
@@ -166,7 +192,13 @@ test('waitTillTheEnd restores the loop on re-entry and finishes the current iter
     book.navigate(2);
     await until(() => audio.isUnloading);
 
-    return { isLoopDisabled, continuedUntilEnd, isLoopRestored, isSameAudio, playing: audio.playing() };
+    return {
+      isLoopDisabled,
+      continuedUntilEnd,
+      isLoopRestored,
+      isSameAudio,
+      playing: audio.playing(),
+    };
   });
 
   assert.deepEqual(result, {
@@ -210,7 +242,11 @@ test('manual pause cancels the delayed automatic start and reentry preserves a m
     });
 
     book.navigate(1);
-    const { audio, startAt, pausedBeforeDeadline } = await paused;
+    const {
+      audio,
+      startAt,
+      pausedBeforeDeadline,
+    } = await paused;
     await until(() => performance.now() >= startAt);
     const automaticStarts = book.plays.length;
     await audio.play();

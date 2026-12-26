@@ -5,7 +5,11 @@ import { webkit } from 'playwright';
 
 import { openAudio } from './audioLifecycleFixture.js';
 
-const compare = (actual, expected, label, tolerance = 0.04) => {
+const compare = (actual, {
+  expected,
+  label,
+  tolerance = 0.04,
+}) => {
   assert(Math.abs(actual - expected) < tolerance, `${label}: ${actual} != ${expected}`);
 };
 
@@ -113,17 +117,22 @@ test('Web Audio measures amplification, independent voices, mixer mutes and disp
   });
   context.diagnostic(JSON.stringify(result));
   assert(result.baseline > 0 && result.baseline < 0.15);
-  for (const [index, expected] of [0.5, 1, 1.5, 2].entries()) {
-    compare(result.ratios[index], expected, `relative ${expected * 100}%`);
+  for (const [index, expected] of [
+    0.5,
+    1,
+    1.5,
+    2,
+  ].entries()) {
+    compare(result.ratios[index], { expected, label: `relative ${expected * 100}%` });
   }
-  compare(result.independent, 1, 'ordinary instance using the same source');
-  compare(result.resumed, 1.5, 'resumed');
-  compare(result.multiple, Math.SQRT2 * 1.5, 'two voices');
-  compare(result.bothBoosted, Math.SQRT2 * 2, 'both voices updated');
-  compare(result.mixed, 0.25, 'global and category at 50%');
+  compare(result.independent, { expected: 1, label: 'ordinary instance using the same source' });
+  compare(result.resumed, { expected: 1.5, label: 'resumed' });
+  compare(result.multiple, { expected: Math.SQRT2 * 1.5, label: 'two voices' });
+  compare(result.bothBoosted, { expected: Math.SQRT2 * 2, label: 'both voices updated' });
+  compare(result.mixed, { expected: 0.25, label: 'global and category at 50%' });
   assert.equal(result.globalMute, 0);
   assert.equal(result.categoryMute, 0);
-  compare(result.restarted, 2, 'restarted');
+  compare(result.restarted, { expected: 2, label: 'restarted' });
   assert.equal(result.reused, true);
   assert.equal(result.disposed, true);
   assert.equal(result.outputDisconnected, true);
@@ -162,17 +171,31 @@ test('relative gain changes during steady playback and during both native fades'
     const duration = 1700;
     const results = [];
 
-    for (const mode of ['steady', 'in', 'out']) {
+    for (const mode of [
+      'steady',
+      'in',
+      'out',
+    ]) {
       audio.setRelativeVolume(100);
       let fade;
       const wallStart = performance.now();
 
       if (mode === 'in') {
-        fade = audio.fade({ from: 0, to: 1, duration, soundId: voice._id });
+        fade = audio.fade({
+          from: 0,
+          to: 1,
+          duration,
+          soundId: voice._id,
+        });
       }
 
       if (mode === 'out') {
-        fade = audio.fade({ from: 1, to: 0, duration, soundId: voice._id });
+        fade = audio.fade({
+          from: 1,
+          to: 0,
+          duration,
+          soundId: voice._id,
+        });
       }
 
       const fadeAt = ctx.currentTime;
@@ -241,7 +264,11 @@ test('relative gain changes during steady playback and during both native fades'
       assert(sample.elapsed >= 1690 && sample.elapsed < 1950, JSON.stringify(sample));
     } else {
       assert(sample.expected >= 0, JSON.stringify(sample));
-      compare(sample.measured, sample.expected, JSON.stringify(sample), 0.10);
+      compare(sample.measured, {
+        expected: sample.expected,
+        label: JSON.stringify(sample),
+        tolerance: 0.10,
+      });
       // A 128-frame block spans less than one cycle in some contexts, which varies block RMS.
       assert(sample.boundary <= sample.maxExpected * 1.13 + 0.055, JSON.stringify(sample));
     }
@@ -283,7 +310,13 @@ test('HTML5 Audio preserves the author value and limits playback to unity', asyn
     const output = Reflect.get(Reflect.get(audio, 'gain'), 'output');
     await audio.unload();
 
-    return { levels, author, html5, output, resources: fixture.resourceCount() };
+    return {
+      levels,
+      author,
+      html5,
+      output,
+      resources: fixture.resourceCount(),
+    };
   });
   assert.deepEqual(result.levels, [
     1,
@@ -346,7 +379,7 @@ test('an incompatible voice route falls back to unity and reports the failure on
   });
 
   for (const ratio of result.ratios) {
-    compare(ratio, 1, 'incompatible route uses unity gain');
+    compare(ratio, { expected: 1, label: 'incompatible route uses unity gain' });
   }
 
   assert.equal(messages.length, 1);

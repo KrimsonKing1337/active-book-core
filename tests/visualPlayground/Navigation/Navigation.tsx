@@ -27,7 +27,12 @@ export const Navigation = ({ onNavigate }: NavigationProps) => {
 
   return (
     <nav aria-label="Тестовая навигация">
-      {[1, 2, 4, 3].map((pageCur) => {
+      {[
+        1,
+        2,
+        4,
+        3,
+      ].map((pageCur) => {
         const label = pageCur === 3 ? 'Выйти из диапазона' : `Страница ${pageCur}`;
 
         return (

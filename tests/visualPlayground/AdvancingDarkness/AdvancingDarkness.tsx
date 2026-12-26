@@ -17,8 +17,18 @@ import { numberParam, stringParam } from '../utils';
 
 import * as styles from './AdvancingDarkness.module.scss';
 
-const names = ['outside', 'frame', 'controls', 'narrative'] as const;
-const milestones = ['outside-covered', 'frame-covered', 'controls-covered', 'narrative-covered'];
+const names = [
+  'outside',
+  'frame',
+  'controls',
+  'narrative',
+] as const;
+const milestones = [
+  'outside-covered',
+  'frame-covered',
+  'controls-covered',
+  'narrative-covered',
+];
 
 /** One author registration and run; four native phase animations in actual local/external hosts. */
 export const AdvancingDarkness = (props: VisualRendererProps) => {
@@ -35,13 +45,20 @@ export const AdvancingDarkness = (props: VisualRendererProps) => {
         throw new Error(`Darkness phase is not attached: ${nameCur}`);
       }
 
-      return [{
-        node, name: nameCur, milestone: milestones[index],
-      }];
+      return [
+        {
+          node,
+          name: nameCur,
+          milestone: milestones[index],
+        },
+      ];
     });
-    const duration = numberParam(props.params, 'duration', 2000) / activePhases.length;
+    const duration = numberParam(props.params, { name: 'duration', fallback: 2000 }) / activePhases.length;
     const effects = activePhases.map((phaseCur, index) => startCssAnimation({
-      node: phaseCur.node, className: styles.Fade, duration, delay: duration * index,
+      node: phaseCur.node,
+      className: styles.Fade,
+      duration,
+      delay: duration * index,
     }));
     const animations = effects.map((cur) => cur.animation);
     const phaseMilestones = activePhases.map((phaseCur, index) => ({
@@ -58,9 +75,13 @@ export const AdvancingDarkness = (props: VisualRendererProps) => {
       milestones: phaseMilestones,
     };
   });
-  const split = stringParam(props.params, 'composition', 'single') === 'multiple';
-  const targets = [application?.hosts.underStory, split ? hosts.narrativeFrame : hosts.storyViewportFrame,
-    hosts.toolbarFrame, hosts.narrativeViewport];
+  const split = stringParam(props.params, { name: 'composition', fallback: 'single' }) === 'multiple';
+  const targets = [
+    application?.hosts.underStory,
+    split ? hosts.narrativeFrame : hosts.storyViewportFrame,
+    hosts.toolbarFrame,
+    hosts.narrativeViewport,
+  ];
 
   const renderedPhases = names.map((nameCur, index) => {
     const target = targets[index];
@@ -70,9 +91,14 @@ export const AdvancingDarkness = (props: VisualRendererProps) => {
     }
 
     const phaseStyle: CSSProperties = {
-      color: stringParam(props.params, 'color', '#03050b'),
-      opacity: numberParam(props.params, 'opacity', 1),
-      maskImage: index === 1 ? getFrameMaskImage(['top', 'right', 'bottom', 'left']) : undefined,
+      color: stringParam(props.params, { name: 'color', fallback: '#03050b' }),
+      opacity: numberParam(props.params, { name: 'opacity', fallback: 1 }),
+      maskImage: index === 1 ? getFrameMaskImage([
+        'top',
+        'right',
+        'bottom',
+        'left',
+      ]) : undefined,
       maskComposite: index === 1 ? 'add' : undefined,
     };
 
@@ -102,8 +128,8 @@ export const AdvancingDarkness = (props: VisualRendererProps) => {
   // Region phases stay native; this is a single semantic completion update.
   const finalHost = application?.hosts.aboveStory;
   const finalStyle: CSSProperties = {
-    background: stringParam(props.params, 'color', '#03050b'),
-    opacity: numberParam(props.params, 'opacity', 1),
+    background: stringParam(props.params, { name: 'color', fallback: '#03050b' }),
+    opacity: numberParam(props.params, { name: 'opacity', fallback: 1 }),
   };
 
   return (

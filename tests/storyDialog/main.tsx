@@ -22,7 +22,10 @@ declare global {
       setOpen: (isOpen: boolean) => void;
       setMounted: (isMounted: boolean) => void;
       setContainer: (container: HTMLDivElement | null) => void;
-      setSize: (size: { width: number; height: number }) => void;
+      setSize: (size: {
+        width: number;
+        height: number
+      }) => void;
     };
   }
 }
