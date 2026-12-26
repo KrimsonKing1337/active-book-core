@@ -10,8 +10,12 @@ import type {
   VisualRendererProps,
 } from '@active-book/types';
 
-import { createBuiltinRegistration } from '../../../src/controllers/visualEffects/utils/declarations';
-import { BackgroundRenderer } from '../../../src/components/BackgroundEffects/components/BackgroundRenderer';
+import {
+  createBuiltinRegistration,
+} from '../../../src/controllers/visualEffects/utils/declarations';
+import {
+  BackgroundRenderer,
+} from '../../../src/components/BackgroundEffects/components/BackgroundRenderer';
 import { FrameRenderer } from '../../../src/components/FrameEffects/components/FrameRenderer';
 import { AppModeContext } from '../../../src/components/App/AppModeContext';
 import { AppWrapper } from '../../../src/components/AppWrapper';
