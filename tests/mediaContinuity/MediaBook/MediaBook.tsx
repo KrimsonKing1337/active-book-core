@@ -26,7 +26,17 @@ const definitions = [
     Renderer: CanvasEffect,
   },
 ];
-const pages = [{ id: 'first', content: <p>First content</p> }, { id: 'second', content: <MediaPage /> }];
+const pages = [
+  {
+    id: 'first',
+    content: (
+      <p>
+        First content
+      </p>
+    ),
+  },
+  { id: 'second', content: <MediaPage /> },
+];
 
 export const MediaBook = () => {
   const mode = new URLSearchParams(location.search).get('mode') === 'editor' ? 'editor' : 'reader';

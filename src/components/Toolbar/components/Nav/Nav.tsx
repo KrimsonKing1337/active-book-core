@@ -171,6 +171,7 @@ export const Nav = () => {
         className={goToWithInputClassNames}
         inert={goToFormIsInert}
         noValidate
+
         onBlur={handleInputGroupBlur}
         onKeyDown={handleInputGroupKey}
         onSubmit={handleSubmit}

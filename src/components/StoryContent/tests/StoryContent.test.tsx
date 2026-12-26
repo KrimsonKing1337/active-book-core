@@ -36,7 +36,11 @@ test('keyed content cancels its own pending work, timers and listeners while the
       };
     }, []);
 
-    return <p>Page resources</p>;
+    return (
+      <p>
+        Page resources
+      </p>
+    );
   };
 
   const Book = ({ pageId }: {

@@ -49,10 +49,21 @@ export const Content = () => {
 
   return (
     <div>
-      <output data-testid="outside-active">{String(outsideActive)}</output>
-      <output data-testid="selections">{JSON.stringify(selections)}</output>
-      <output data-testid="revision">{revision}</output>
-      <output data-testid="callback-version">{version}</output>
+      <output data-testid="outside-active">
+        {String(outsideActive)}
+      </output>
+
+      <output data-testid="selections">
+        {JSON.stringify(selections)}
+      </output>
+
+      <output data-testid="revision">
+        {revision}
+      </output>
+
+      <output data-testid="callback-version">
+        {version}
+      </output>
 
       <div data-testid="carousel-container" style={{ width, maxWidth: '100%' }}>
         <Carousel slides={slides} onSelect={handleSelect} />

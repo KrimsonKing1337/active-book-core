@@ -86,7 +86,11 @@ test('a blocked Suspense registers its resources before the loader can reveal th
 
   let rendered!: RenderResult;
   await act(async () => {
-    rendered = render(view(<Primary>Ready page</Primary>));
+    rendered = render(view(
+      <Primary>
+        Ready page
+      </Primary>,
+    ));
   });
   const { container, unmount } = rendered;
   await act(async () => jest.advanceTimersByTime(250));
@@ -142,7 +146,11 @@ test('cancelled, repeated and displaced registrations cannot complete a future v
   expect(read().visit?.failedResources).toBe(0);
   expect(read().visit?.presentedAt).toBeNull();
 
-  await act(async () => rerender(view(<p>Resource removed</p>)));
+  await act(async () => rerender(view(
+    <p>
+      Resource removed
+    </p>,
+  )));
   const presentedAt = read().visit?.presentedAt;
   expect(presentedAt).toEqual(expect.any(Number));
   await act(async () => replacement.forEach((settle) => settle('failed')));
@@ -151,7 +159,12 @@ test('cancelled, repeated and displaced registrations cannot complete a future v
 
   await act(async () => open('new-book'));
   expect(read().visit?.presentedAt).toBeNull();
-  await act(async () => rerender(view(<p>New book, no resources</p>, 'new-book')));
+  await act(async () => rerender(view(
+    <p>
+      New book, no resources
+    </p>,
+    'new-book',
+  )));
   expect(read().visit?.presentedAt).toEqual(expect.any(Number));
   unmount();
   act(() => store.dispatch(mainActions.closeBookSession('new-book')));

@@ -61,7 +61,10 @@ export const Content = () => {
 
       <FixtureDialog target={gallery.target} title="Video gallery">
         <Gallery prefix="dialog" />
-        <button type="button" onClick={replace}>Replace dialog</button>
+
+        <button type="button" onClick={replace}>
+          Replace dialog
+        </button>
       </FixtureDialog>
 
       <FixtureDialog target={other.target} title="Other dialog">
@@ -106,7 +109,9 @@ export const Content = () => {
         />
       </FixtureDialog>
 
-      <button type="button" onClick={() => goToPage(2)}>Next page</button>
+      <button type="button" onClick={() => goToPage(2)}>
+        Next page
+      </button>
     </div>
   );
 };

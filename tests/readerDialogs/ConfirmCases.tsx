@@ -25,8 +25,13 @@ export const ConfirmCases = () => {
 
   return (
     <>
-      <button type="button" onClick={notice.open}>Показать подтверждение</button>
-      <output data-testid="confirmed">{confirmed}</output>
+      <button type="button" onClick={notice.open}>
+        Показать подтверждение
+      </button>
+
+      <output data-testid="confirmed">
+        {confirmed}
+      </output>
 
       <StoryConfirmDialog
         target={notice.target}
@@ -36,8 +41,13 @@ export const ConfirmCases = () => {
         confirmLabel="Подтвердить"
         onConfirm={handleConfirm}
       >
-        <button type="button" onClick={notice.open}>Заменить предупреждение</button>
-        <button type="button" onClick={reopen}>Закрыть и открыть снова</button>
+        <button type="button" onClick={notice.open}>
+          Заменить предупреждение
+        </button>
+
+        <button type="button" onClick={reopen}>
+          Закрыть и открыть снова
+        </button>
       </StoryConfirmDialog>
     </>
   );

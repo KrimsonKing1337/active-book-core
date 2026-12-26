@@ -260,8 +260,13 @@ export const Playground = () => {
                 </span>
 
                 <div>
-                  <button type="button" onClick={() => change({ width: 1040, height: 690 })}>Desktop</button>
-                  <button type="button" onClick={() => change({ width: 390, height: 740 })}>Mobile</button>
+                  <button type="button" onClick={() => change({ width: 1040, height: 690 })}>
+                    Desktop
+                  </button>
+
+                  <button type="button" onClick={() => change({ width: 390, height: 740 })}>
+                    Mobile
+                  </button>
 
                   <button
                     type="button"
@@ -313,7 +318,11 @@ export const Playground = () => {
                 </summary>
 
                 <ol data-testid="run-events">
-                  {events.slice(0, 8).map((lineCur) => <li key={lineCur}>{lineCur}</li>)}
+                  {events.slice(0, 8).map((lineCur) => (
+                    <li key={lineCur}>
+                      {lineCur}
+                    </li>
+                  ))}
                 </ol>
               </details>
 
@@ -326,6 +335,7 @@ export const Playground = () => {
 
             <Controls
               settings={settings}
+
               onChange={change}
               onPlay={play}
               onPause={pause}

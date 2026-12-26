@@ -27,7 +27,11 @@ if (!root) {
   throw new Error('Missing video playback fixture root');
 }
 
-let nextPage = <p data-testid="next-page">Next page</p>;
+let nextPage = (
+  <p data-testid="next-page">
+    Next page
+  </p>
+);
 
 if (new URLSearchParams(location.search).has('time-cache')) {
   nextPage = (
@@ -59,7 +63,9 @@ createRoot(root).render(
         storyPages={pages}
         tableOfContents={[]}
       >
-        <p>Start</p>
+        <p>
+          Start
+        </p>
       </AppWrapper>
     </StoreProvider>
   </StrictMode>,

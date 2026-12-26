@@ -96,7 +96,9 @@ export const Spoiler = ({
         className={styles.Content}
         inert={!isOpen}
       >
-        <div>{children}</div>
+        <div>
+          {children}
+        </div>
       </div>
     </div>
   );

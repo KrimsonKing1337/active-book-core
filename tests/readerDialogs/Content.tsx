@@ -42,7 +42,9 @@ export const Content = () => {
         Фоновая кнопка
       </button>
 
-      <output data-testid="background-clicks">{backgroundClicks}</output>
+      <output data-testid="background-clicks">
+        {backgroundClicks}
+      </output>
 
       <p data-testid="interactive-paragraph" style={{ maxWidth: '14em' }}>
         <span data-testid="phrase-prefix">До: </span>
@@ -52,10 +54,15 @@ export const Content = () => {
         </InteractiveText>
 
         {'. '}
-        <a href="#phrase-activations">Обычная ссылка</a>
+
+        <a href="#phrase-activations">
+          Обычная ссылка
+        </a>
       </p>
 
-      <output id="phrase-activations" data-testid="phrase-activations">{phraseClicks}</output>
+      <output id="phrase-activations" data-testid="phrase-activations">
+        {phraseClicks}
+      </output>
 
       {isOwnerVisible && (
         <>
@@ -77,10 +84,21 @@ export const Content = () => {
               loop
             />
 
-            <button type="button" onClick={hideTrigger}>Скрыть исходный триггер</button>
-            <button type="button" onClick={replace}>Заменить на видео B</button>
-            <button type="button" onClick={() => setOwnerVisible(false)}>Удалить владельца окна</button>
-            <button type="button" onClick={() => goToPage(2)}>Перейти со страницы окна</button>
+            <button type="button" onClick={hideTrigger}>
+              Скрыть исходный триггер
+            </button>
+
+            <button type="button" onClick={replace}>
+              Заменить на видео B
+            </button>
+
+            <button type="button" onClick={() => setOwnerVisible(false)}>
+              Удалить владельца окна
+            </button>
+
+            <button type="button" onClick={() => goToPage(2)}>
+              Перейти со страницы окна
+            </button>
           </FixtureDialog>
         </>
       )}
@@ -113,7 +131,9 @@ export const Content = () => {
       </p>
 
       <FixtureDialog target={note.target} title="Комментарий автора">
-        <p>Дополнительное пояснение автора</p>
+        <p>
+          Дополнительное пояснение автора
+        </p>
       </FixtureDialog>
 
       <FixtureDialog target={imageWindow.target} title="Секрет" mode="media">

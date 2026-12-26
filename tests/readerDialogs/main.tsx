@@ -13,4 +13,8 @@ if (!root) {
   throw new Error('Missing reader dialog fixture root');
 }
 
-createRoot(root).render(<StrictMode><Fixture /></StrictMode>);
+createRoot(root).render(
+  <StrictMode>
+    <Fixture />
+  </StrictMode>,
+);

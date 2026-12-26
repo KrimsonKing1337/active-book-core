@@ -154,7 +154,9 @@ export const Controls = ({
       </div>
 
       {settings.demo === 'ball' ? (
-        <p>Автоматический диапазон: 1 → 2 → 4 сохраняет шарик; 3 выключает его, 1 создаёт новый.</p>
+        <p>
+          Автоматический диапазон: 1 → 2 → 4 сохраняет шарик; 3 выключает его, 1 создаёт новый.
+        </p>
       ) : (
         <div className={styles.Transport}>
           <button type="button" data-testid="play" onClick={onPlay}>
@@ -193,15 +195,41 @@ export const Controls = ({
               disabled={hasFixedRegions}
               onChange={(e) => onChange({ region: e.target.value as Settings['region'] })}
             >
-              <option value="storyViewport">Весь вьюпорт</option>
-              <option value="narrativeFrame">Только нарратив</option>
-              <option value="toolbar">Toolbar</option>
-              <option value="toolbarFrame">Рамка Toolbar</option>
-              <option value="storyViewportFrame">Рамка всего вьюпорта</option>
-              <option value="narrativeViewport">Неподвижный overlay нарратива</option>
-              <option value="narrativeContent">Прокручиваемое содержимое</option>
-              <option value="story">Весь StoryRoot</option>
-              <option value="application">Приложение за границами story</option>
+              <option value="storyViewport">
+                Весь вьюпорт
+              </option>
+
+              <option value="narrativeFrame">
+                Только нарратив
+              </option>
+
+              <option value="toolbar">
+                Toolbar
+              </option>
+
+              <option value="toolbarFrame">
+                Рамка Toolbar
+              </option>
+
+              <option value="storyViewportFrame">
+                Рамка всего вьюпорта
+              </option>
+
+              <option value="narrativeViewport">
+                Неподвижный overlay нарратива
+              </option>
+
+              <option value="narrativeContent">
+                Прокручиваемое содержимое
+              </option>
+
+              <option value="story">
+                Весь StoryRoot
+              </option>
+
+              <option value="application">
+                Приложение за границами story
+              </option>
             </select>
           </label>
 
@@ -212,9 +240,17 @@ export const Controls = ({
                 value={settings.direction}
                 onChange={(e) => onChange({ direction: e.target.value as Settings['direction'] })}
               >
-                <option value="grow">Из центра к краям</option>
-                <option value="shrink">Сужение в центр</option>
-                <option value="reveal">Исчезновение из центра</option>
+                <option value="grow">
+                  Из центра к краям
+                </option>
+
+                <option value="shrink">
+                  Сужение в центр
+                </option>
+
+                <option value="reveal">
+                  Исчезновение из центра
+                </option>
               </select>
             </label>
           )}
@@ -225,8 +261,13 @@ export const Controls = ({
               value={settings.trigger}
               onChange={(e) => onChange({ trigger: e.target.value as Settings['trigger'] })}
             >
-              <option value="manual">Кнопкой</option>
-              <option value="page">При переходе страницы</option>
+              <option value="manual">
+                Кнопкой
+              </option>
+
+              <option value="page">
+                При переходе страницы
+              </option>
             </select>
           </label>
 
@@ -271,8 +312,13 @@ export const Controls = ({
             value={settings.composition}
             onChange={(e) => onChange({ composition: e.target.value as Settings['composition'] })}
           >
-            <option value="single">Один непрерывный renderer</option>
-            <option value="multiple">Три отдельных эффекта</option>
+            <option value="single">
+              Один непрерывный renderer
+            </option>
+
+            <option value="multiple">
+              Три отдельных эффекта
+            </option>
           </select>
         </label>
       )}

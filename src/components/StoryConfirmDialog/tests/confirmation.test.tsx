@@ -31,7 +31,11 @@ jest.mock('@components/StoryDialog', () => ({
       return null;
     }
 
-    return <div>{children}</div>;
+    return (
+      <div>
+        {children}
+      </div>
+    );
   },
 }));
 
@@ -48,7 +52,11 @@ jest.mock('@components/Button', () => ({
       mockConfirm = onClick;
     }
 
-    return <button disabled={disabled} onClick={onClick}>{children}</button>;
+    return (
+      <button disabled={disabled} onClick={onClick}>
+        {children}
+      </button>
+    );
   },
 }));
 
@@ -84,7 +92,9 @@ const wrapper = ({ children }: PropsWithChildren) => (
   <StrictMode>
     <StoreProvider>
       <StoryWindowSessionContext value={owner.sessionId}>
-        <StoryRegionsProvider>{children}</StoryRegionsProvider>
+        <StoryRegionsProvider>
+          {children}
+        </StoryRegionsProvider>
       </StoryWindowSessionContext>
     </StoreProvider>
   </StrictMode>
