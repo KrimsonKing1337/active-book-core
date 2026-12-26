@@ -1,4 +1,6 @@
-import { getAllCssRulesForElementsWithPseudoClass } from './getAllCssRulesForElementsWithPseudoClass';
+import {
+  getAllCssRulesForElementsWithPseudoClass,
+} from './getAllCssRulesForElementsWithPseudoClass';
 
 export const replaceCssPseudoClassWith = (pseudo: string, replaceValue: string): void => {
   const cssRules = getAllCssRulesForElementsWithPseudoClass(pseudo);

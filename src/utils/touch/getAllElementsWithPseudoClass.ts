@@ -1,4 +1,6 @@
-import { getAllCssRulesForElementsWithPseudoClass } from './getAllCssRulesForElementsWithPseudoClass';
+import {
+  getAllCssRulesForElementsWithPseudoClass,
+} from './getAllCssRulesForElementsWithPseudoClass';
 
 let cachedAllElements: HTMLElement[] = [];
 

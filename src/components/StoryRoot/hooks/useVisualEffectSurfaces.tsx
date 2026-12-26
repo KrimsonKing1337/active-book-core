@@ -8,7 +8,7 @@ import {
 
 import type { VisualEffectRegistration } from '@active-book/types';
 
-import { isVisualEffectActive, type VisualEffects } from '@controllers/visualEffects';
+import { type VisualEffects, isVisualEffectActive } from '@controllers/visualEffects';
 
 import {
   BookPresentationContext,

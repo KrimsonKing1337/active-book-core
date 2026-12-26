@@ -22,7 +22,7 @@ import { usePageResource } from '@hooks/pagePresentation/usePageResource';
 
 import { DEFAULT_AUDIO_RELATIVE_VOLUME } from '@utils/effects/audio/audioVolume';
 
-import { HowlWrapper, type HowlWrapperOptions } from '@utils/effects/audio/HowlWrapper';
+import { type HowlWrapperOptions, HowlWrapper } from '@utils/effects/audio/HowlWrapper';
 
 const audioSessions = new WeakMap<HowlWrapper, string | null>();
 

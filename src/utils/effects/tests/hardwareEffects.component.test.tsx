@@ -1,6 +1,6 @@
 import {
-  StrictMode,
   type PropsWithChildren,
+  StrictMode,
 } from 'react';
 
 import { act, renderHook } from '@testing-library/react';
