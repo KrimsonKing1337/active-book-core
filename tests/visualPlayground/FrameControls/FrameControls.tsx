@@ -35,6 +35,7 @@ export const FrameControls = ({ settings, onChange }: FrameControlsProps) => {
 
       <label>
         {planeLabel}
+
         <select
           value={settings.plane}
           onChange={(e) => onChange({ plane: e.target.value as Settings['plane'] })}

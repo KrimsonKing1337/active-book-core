@@ -17,16 +17,16 @@
     "test:browser": "node ./scripts/runBrowserTests.js",
     "typecheck": "tsc --noEmit",
     "typecheck:test": "tsc --project tests/tsconfig.json",
-    "lint:ts": "eslint \"./src/**/*.{ts,tsx}\" --fix",
-    "lint:css": "stylelint \"src/**/*.scss\" --fix",
+    "lint:ts": "npm run lint:ts:check -- --fix",
+    "lint:css": "npm run lint:css:check -- --fix",
     "lint-staged": "lint-staged",
     "pre-commit": "lint-staged",
     "dev:visual-lab": "node scripts/visualPlayground.js",
     "dev:audio-lab": "node scripts/visualPlayground.js --audio",
     "test:visual-lab": "node --test tests/visualPlayground/visualPlayground.browser.test.js",
-    "lint:cycles": "oxlint -c oxlint.config.ts src",
-    "lint:ts:check": "eslint \"./src/**/*.{ts,tsx}\"",
-    "lint:css:check": "stylelint \"src/**/*.scss\"",
+    "lint:cycles": "oxlint -c oxlint.config.ts src tests",
+    "lint:ts:check": "eslint \"{src,tests}/**/*.{ts,tsx}\" \"tests/**/*.js\"",
+    "lint:css:check": "stylelint \"{src,tests}/**/*.{css,scss}\"",
     "test:unit": "jest --runInBand",
     "test:scripts": "node ./scripts/runScriptTests.js",
     "build": "node ./scripts/build.js"
@@ -37,8 +37,9 @@
     }
   },
   "lint-staged": {
-    "*.{ts,tsx}": "eslint --fix",
-    "*.scss": "stylelint --fix"
+    "{src,tests}/**/*.{ts,tsx}": "eslint --no-warn-ignored --fix",
+    "tests/**/*.js": "eslint --no-warn-ignored --fix",
+    "{src,tests}/**/*.{css,scss}": "stylelint --fix"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^7.3.1",

@@ -10,10 +10,13 @@ const assertGeometry = async (page, expected) => {
   const dialog = await page.getByRole('dialog').boundingBox();
 
   assert(viewport && dialog);
-  near(dialog.width, viewport.width * expected.width / 100, 'width relative to story viewport');
-  near(dialog.height, viewport.height * expected.height / 100, 'height relative to story viewport');
-  near(dialog.x, viewport.x + (viewport.width - dialog.width) / 2, 'centered horizontally');
-  near(dialog.y, viewport.y + (viewport.height - dialog.height) / 2, 'centered vertically');
+  near(dialog.width, { expected: viewport.width * expected.width / 100, label: 'width relative to story viewport' });
+  near(
+    dialog.height,
+    { expected: viewport.height * expected.height / 100, label: 'height relative to story viewport' },
+  );
+  near(dialog.x, { expected: viewport.x + (viewport.width - dialog.width) / 2, label: 'centered horizontally' });
+  near(dialog.y, { expected: viewport.y + (viewport.height - dialog.height) / 2, label: 'centered vertically' });
 };
 
 test('Dialog preserves dimensions, preferences and focus in reader and preview', async (context) => {
@@ -134,6 +137,7 @@ test('default geometry is 75 percent and the layer is above visual content', asy
   assert.equal(await dialog.evaluate((element) => {
     const box = element.getBoundingClientRect();
     const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+
     return element.contains(hit) && !element.closest('[inert]');
   }), true);
   await page.evaluate(() => window.dialogFixture.setMode('default'));
@@ -179,6 +183,7 @@ test('denied storage, outside dismissal, mobile resize and missing portal contai
   });
   await page.waitForFunction(() => {
     const viewport = document.querySelector('[data-testid="viewport"]');
+
     return viewport.dataset.dialogContainer === 'false' && viewport.dataset.dialogOpen === 'true';
   });
   assert.equal(await dialog.count(), 0, 'missing story viewport never falls back to document.body');

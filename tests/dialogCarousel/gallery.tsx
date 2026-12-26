@@ -68,10 +68,12 @@ const entries: readonly Entry[] = [
   },
 ];
 
-export const galleryNodes: readonly DialogContentNode[] = [{
-  type: 'carousel',
-  content: entries.map((entry) => ({ type: 'carouselSlide', content: entry.nodes })),
-}];
+export const galleryNodes: readonly DialogContentNode[] = [
+  {
+    type: 'carousel',
+    content: entries.map((entry) => ({ type: 'carouselSlide', content: entry.nodes })),
+  },
+];
 
 export const renderGallery = (onSelect: (index: number) => void) => (
   <Carousel layout="fill" slides={entries.map((entry) => entry.element)} onSelect={onSelect} />

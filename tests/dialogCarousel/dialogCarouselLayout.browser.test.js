@@ -34,9 +34,9 @@ test('media fills the body, contain/cover changes pixels and default slides scro
     return getComputedStyle(body).paddingLeft === '0px';
   });
   bounds = await geometry(page);
-  near(bounds.carousel.height, bounds.body.height, 'carousel body height');
-  near(bounds.media.width, bounds.slide.width, 'image element width');
-  near(bounds.media.height, bounds.slide.height, 'image element height');
+  near(bounds.carousel.height, { expected: bounds.body.height, label: 'carousel body height' });
+  near(bounds.media.width, { expected: bounds.slide.width, label: 'image element width' });
+  near(bounds.media.height, { expected: bounds.slide.height, label: 'image element height' });
   assert.equal(bounds.fit, 'contain');
   assert.equal(bounds.horizontalOverflow, false);
   // Screenshot polling allows Embla's real animation to settle before sampling.
@@ -74,14 +74,15 @@ test('media fills the body, contain/cover changes pixels and default slides scro
   await next(page);
   bounds = await geometry(page);
   assert.equal(bounds.fit, 'cover');
-  near(bounds.media.height, bounds.slide.height, 'video height including native controls');
+  near(bounds.media.height, { expected: bounds.slide.height, label: 'video height including native controls' });
   assert(await page.getByTestId('presentation-video').evaluate((video) => video.controls));
   await next(page);
   await mode(page, 'default');
   bounds = await geometry(page);
   assert.equal(bounds.fit, 'fill');
   assert.equal(bounds.horizontalOverflow, false);
-  near(bounds.media.height / bounds.media.width, 2.5, 'mixed image keeps its natural aspect ratio');
+  near(bounds.media.height / bounds.media
+    .width, { expected: 2.5, label: 'mixed image keeps its natural aspect ratio' });
   await page.getByRole('dialog').getByRole('button', { name: 'Предыдущий слайд' }).waitFor({ state: 'visible' });
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'detached' });
@@ -101,8 +102,8 @@ test('small editor preview uses container percentages and never writes reader pr
   await page.getByRole('button', { name: 'Развернуть окно' }).click();
   await settledSize(page, 1);
   const bounds = await geometry(page);
-  near(bounds.dialog.x, bounds.container.x, 'preview fullscreen x');
-  near(bounds.dialog.y, bounds.container.y, 'preview fullscreen y');
+  near(bounds.dialog.x, { expected: bounds.container.x, label: 'preview fullscreen x' });
+  near(bounds.dialog.y, { expected: bounds.container.y, label: 'preview fullscreen y' });
   assert.equal(bounds.container.width, 540);
   assert.equal(bounds.container.height, 430);
   assert.equal(bounds.horizontalOverflow, false);

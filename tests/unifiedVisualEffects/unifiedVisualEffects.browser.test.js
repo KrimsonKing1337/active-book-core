@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+
 import { PNG } from 'pngjs';
 
 import { openBrowserFixture } from '../browserFixture.js';
@@ -22,7 +23,9 @@ test('real Background and Frame renderers use the book session in Chromium', asy
       let mediaRequests = 0;
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('request', (request) => {
-        if (/range-pattern.svg|movie.webm/.test(request.url())) mediaRequests += 1;
+        if (/range-pattern.svg|movie.webm/.test(request.url())) {
+          mediaRequests += 1;
+        }
       });
       await page.goto(`${origin}/tests/unifiedVisualEffects/?mode=${mode}`);
       await page.waitForFunction(() => !!window.realVisual);
@@ -30,18 +33,30 @@ test('real Background and Frame renderers use the book session in Chromium', asy
       await effect(page, 'range-frame').waitFor();
       await page.waitForFunction(() => {
         const video = document.querySelector('[data-effect-id="range-video"] video');
+
         return video?.readyState >= 2 && video.currentTime > 0.2;
       });
       const playingVideo = await effect(page, 'range-video').locator('video').elementHandle();
       const timeBeforeVolume = await playingVideo.evaluate((element) => element.currentTime);
       await page.evaluate(() => window.realVisual.setVolume(50, 40));
-      await page.waitForFunction(() => Math.abs(document.querySelector('[data-effect-id="range-video"] video').volume - 0.2) < 0.001);
+      await page.waitForFunction(() => Math.abs(document.querySelector('[data-effect-id="range-video"] video')
+        .volume - 0.2) < 0.001);
       await page.evaluate(() => window.realVisual.effects.update('range-video', { effect: { params: {
-        kind: 'video', video: { id: 'range-movie', src: '/tests/unifiedVisualEffects/movie.webm', relativeVolume: 50 },
+        kind: 'video', video: {
+          id: 'range-movie',
+          src: '/tests/unifiedVisualEffects/movie.webm',
+          relativeVolume: 50,
+        },
       } } }));
-      await page.waitForFunction(() => Math.abs(document.querySelector('[data-effect-id="range-video"] video').volume - 0.1) < 0.001);
-      assert(await playingVideo.evaluate((element) => element === document.querySelector('[data-effect-id="range-video"] video')));
-      assert(await playingVideo.evaluate((element, before) => element.currentTime >= before && !element.paused, timeBeforeVolume));
+      await page.waitForFunction(() => Math.abs(document.querySelector('[data-effect-id="range-video"] video')
+        .volume - 0.1) < 0.001);
+      assert(await playingVideo.evaluate((element) => element === document.querySelector(
+        '[data-effect-id="range-video"] video',
+      )));
+      assert(await playingVideo.evaluate(
+        (element, before) => element.currentTime >= before && !element.paused,
+        timeBeforeVolume,
+      ));
       await page.evaluate(() => window.realVisual.setVolume(100, 100));
       const book = await page.locator('[data-story-region="story"]').elementHandle();
       const counter = await page.getByTestId('range-frame-state').elementHandle();
@@ -51,13 +66,21 @@ test('real Background and Frame renderers use the book session in Chromium', asy
       const pageShadow = await effect(page, 'page-shadow-1').elementHandle();
       await effect(page, 'range-pulse').evaluate((element) => {
         window.heldRealAnimation = element.getAnimations({ subtree: true })[0];
-        window.heldPresetAnimations = ['pulse', 'police', 'caramel'].map((preset) => {
+        window.heldPresetAnimations = [
+          'pulse',
+          'police',
+          'caramel',
+        ].map((preset) => {
           return document.querySelector(`[data-effect-id="range-${preset}"]`).getAnimations({ subtree: true })[0];
         });
       });
       const requestsAtStart = mediaRequests;
       const mountsAtStart = await page.evaluate(() => window.realVisualMetrics.mounts);
-      for (const selectedId of ['range-frame', 'range-pulse', null]) {
+      for (const selectedId of [
+        'range-frame',
+        'range-pulse',
+        null,
+      ]) {
         await page.evaluate((id) => window.setSelectedRealVisualEffect(id), selectedId);
         await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
         assert.equal(await page.locator('[data-visual-selection]').count(), mode === 'editor' && selectedId ? 1 : 0);
@@ -70,15 +93,27 @@ test('real Background and Frame renderers use the book session in Chromium', asy
       await page.evaluate(() => window.dispatchEvent(new Event('increment-visual')));
       await page.getByTestId('range-frame-state').filter({ hasText: '1' }).waitFor();
 
-      for (const number of [2, 4, 1]) {
+      for (const number of [
+        2,
+        4,
+        1,
+      ]) {
         await navigate(page, number);
         assert.equal(await page.getByTestId('range-frame-state').getAttribute('data-instance'), firstToken);
         assert.equal(await page.getByTestId('range-frame-state').textContent(), '1');
         assert.equal(await page.getByTestId('range-background-state').textContent(), '1');
-        assert(await image.evaluate((element) => element === document.querySelector('[data-effect-id="range-image"] img')));
-        assert(await video.evaluate((element) => element === document.querySelector('[data-effect-id="range-video"] video')));
-        assert(await effect(page, 'range-pulse').evaluate((element) => {
-          return ['pulse', 'police', 'caramel'].every((preset, index) => {
+        assert(await image.evaluate((element) => element === document.querySelector(
+          '[data-effect-id="range-image"] img',
+        )));
+        assert(await video.evaluate((element) => element === document.querySelector(
+          '[data-effect-id="range-video"] video',
+        )));
+        assert(await effect(page, 'range-pulse').evaluate(() => {
+          return [
+            'pulse',
+            'police',
+            'caramel',
+          ].every((preset, index) => {
             return document.querySelector(`[data-effect-id="range-${preset}"]`).getAnimations({ subtree: true })[0]
               === window.heldPresetAnimations[index];
           });
@@ -103,12 +138,19 @@ test('real Background and Frame renderers use the book session in Chromium', asy
           },
         });
         session.update('range-pulse', { effect: { params: {
-          kind: 'shadow', shadow: { id: 'pulse', sides: ['left', 'right'], thickness: 80,
-            style: { color: '#4fc3ff' }, animation: { preset: 'pulse', duration: 2000 } },
+          kind: 'shadow', shadow: {
+            id: 'pulse',
+            sides: ['left', 'right'],
+            thickness: 80,
+            style: { color: '#4fc3ff' },
+            animation: { preset: 'pulse', duration: 2000 },
+          },
         } } });
       });
       await page.setViewportSize({ width: 820, height: 700 });
-      await page.locator('#narrative').evaluate((element) => { element.scrollTop = 300; });
+      await page.locator('#narrative').evaluate((element) => {
+        element.scrollTop = 300;
+      });
       assert(await frame.evaluate((element) => element === document.querySelector('[data-effect-id="range-frame"]')));
       assert.equal(await page.getByTestId('range-frame-state').getAttribute('data-instance'), firstToken);
       assert(await effect(page, 'range-pulse').evaluate((element) => {
@@ -141,7 +183,10 @@ test('real Background and Frame renderers use the book session in Chromium', asy
       await navigate(page, 4);
       assert.notEqual(await page.getByTestId('range-frame-state').getAttribute('data-instance'), firstToken);
       assert.equal(await page.getByTestId('range-frame-state').textContent(), '0');
-      assert.equal(await video.evaluate((element) => element === document.querySelector('[data-effect-id="range-video"] video')), false);
+      assert.equal(
+        await video.evaluate((element) => element === document.querySelector('[data-effect-id="range-video"] video')),
+        false,
+      );
       await page.waitForFunction(() => window.rangeVideoStart !== null);
       assert.equal(await page.evaluate(() => window.rangeVideoStart), 0, 'reentry starts a fresh video');
       await navigate(page, 1);
@@ -163,6 +208,7 @@ test('real Background and Frame renderers use the book session in Chromium', asy
   await context.test('real static effects match the reviewed storyViewport screenshot', async (snapshotContext) => {
     if (process.platform !== 'linux') {
       snapshotContext.skip('The reviewed static screenshot reference is Linux-specific');
+
       return;
     }
     const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
@@ -172,7 +218,9 @@ test('real Background and Frame renderers use the book session in Chromium', asy
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(150);
     // Keep the fixture's unlock diagnostic fixed in the visual reference.
-    await page.getByTestId('audio-unlocked').evaluate((output) => { output.textContent = 'false'; });
+    await page.getByTestId('audio-unlocked').evaluate((output) => {
+      output.textContent = 'false';
+    });
     const actual = await page.screenshot();
     const path = new URL('./screenshots/static-chromium-linux.png', import.meta.url);
     if (process.env.CAPTURE_VISUAL_BASELINE === '1') {
@@ -185,7 +233,13 @@ test('real Background and Frame renderers use the book session in Chromium', asy
       assert.equal(result.height, expected.height);
       let changedPixels = 0;
       for (let i = 0; i < result.data.length; i += 4) {
-        if ([0, 1, 2].some((channel) => Math.abs(result.data[i + channel] - expected.data[i + channel]) > 4)) changedPixels += 1;
+        if ([
+          0,
+          1,
+          2,
+        ].some((channel) => Math.abs(result.data[i + channel] - expected.data[i + channel]) > 4)) {
+          changedPixels += 1;
+        }
       }
       assert(changedPixels < 100, `visual regression: ${changedPixels} pixels changed`);
     }

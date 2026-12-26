@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 let generation = 0;
 
@@ -7,7 +11,9 @@ export const metrics = {
   destroys: 0,
 };
 
-export const VisualCounter = ({ label }: { label: string }) => {
+export const VisualCounter = ({ label }: {
+  label: string
+}) => {
   const [value, setValue] = useState(0);
   const token = useRef(++generation);
   useEffect(() => {

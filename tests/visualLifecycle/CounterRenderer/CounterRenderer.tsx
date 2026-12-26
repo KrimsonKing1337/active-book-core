@@ -1,4 +1,10 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type { VisualRendererProps } from '@active-book/types';
 
@@ -85,7 +91,11 @@ export const CounterRenderer = ({
       clearInterval(timer);
       metric.activeTimers -= 1;
     };
-  }, [id, isPlaying, step]);
+  }, [
+    id,
+    isPlaying,
+    step,
+  ]);
 
   useImperativeHandle(ref, () => ({
     play: () => {
@@ -115,7 +125,9 @@ export const CounterRenderer = ({
       data-width={size.width}
       data-height={size.height}
       style={{
-        width: '100%', height: '100%', background: 'linear-gradient(90deg, #4008, #0048)',
+        width: '100%',
+        height: '100%',
+        background: 'linear-gradient(90deg, #4008, #0048)',
       }}
     >
       {ticks}

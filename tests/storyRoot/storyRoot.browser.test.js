@@ -1,4 +1,3 @@
-import { readRegions } from '../browserFixture.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -7,9 +6,20 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import svgr from 'vite-plugin-svgr';
 
+import { readRegions } from '../browserFixture.js';
+
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const sourcePath = (name) => fileURLToPath(new URL(`../../src/${name}`, import.meta.url));
-const aliases = ['assets', 'components', 'controllers', 'pages', 'hooks', 'utils', 'store', 'styles'];
+const aliases = [
+  'assets',
+  'components',
+  'controllers',
+  'pages',
+  'hooks',
+  'utils',
+  'store',
+  'styles',
+];
 const alias = Object.fromEntries(aliases.map((name) => [`@${name}`, sourcePath(name)]));
 
 alias['@@'] = sourcePath('');
@@ -26,7 +36,12 @@ test('persistent book root and existing page rendering in Chromium', async (cont
     plugins: [svgr({ include: '**/*.svg' })],
     resolve: { alias },
     define: { 'process.env.mode': JSON.stringify('development') },
-    optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime'] },
+    optimizeDeps: { include: [
+      'react',
+      'react-dom/client',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+    ] },
     server: { host: '127.0.0.1', port: 0 },
   });
 
@@ -58,7 +73,8 @@ test('persistent book root and existing page rendering in Chromium', async (cont
 
         await page.getByTestId('first').click();
         await page.getByTestId('page-one').waitFor();
-        await page.waitForFunction(() => document.querySelector('[data-story-region="narrativeContent"]').getBoundingClientRect().height > 1500);
+        await page.waitForFunction(() => document.querySelector('[data-story-region="narrativeContent"]')
+          .getBoundingClientRect().height > 1500);
         assert.equal(await page.getByTestId('audio-unlocked').textContent(), 'true');
 
         const before = await readRegions(page);
@@ -79,18 +95,29 @@ test('persistent book root and existing page rendering in Chromium', async (cont
         assert.equal(before.regions.storyViewport.height, storyViewportBounds.height);
         assert(before.frameInsets.left > 0);
 
-        await page.locator('#narrative').evaluate((element) => { element.scrollTop = 200; });
-        await page.waitForFunction((previousY) => (document.querySelector('[data-story-region="narrativeContent"]').getBoundingClientRect().y - document.querySelector('[data-story-region="story"]').getBoundingClientRect().y) < previousY - 190, before.regions.narrativeContent.y);
+        await page.locator('#narrative').evaluate((element) => {
+          element.scrollTop = 200;
+        });
+        await page.waitForFunction(
+          (previousY) => (document.querySelector('[data-story-region="narrativeContent"]')
+            .getBoundingClientRect().y - document.querySelector('[data-story-region="story"]')
+            .getBoundingClientRect().y) < previousY - 190,
+          before.regions.narrativeContent.y,
+        );
         const scrolled = await readRegions(page);
         assert.equal(scrolled.regions.narrativeViewport.y, before.regions.narrativeViewport.y);
         assert.equal(scrolled.regions.narrativeContent.height, before.regions.narrativeContent.height);
 
-        await page.locator('#narrative').evaluate((element) => { element.scrollTop = 0; });
+        await page.locator('#narrative').evaluate((element) => {
+          element.scrollTop = 0;
+        });
         await page.getByTestId('expand').click();
-        await page.waitForFunction(() => document.querySelector('[data-story-region="narrativeContent"]').getBoundingClientRect().height > 2300);
+        await page.waitForFunction(() => document.querySelector('[data-story-region="narrativeContent"]')
+          .getBoundingClientRect().height > 2300);
 
         await page.setViewportSize({ width: 360, height: 640 });
-        await page.waitForFunction(() => document.querySelector('[data-story-region="story"]').getBoundingClientRect().width === 312);
+        await page.waitForFunction(() => document.querySelector('[data-story-region="story"]')
+          .getBoundingClientRect().width === 312);
         const mobile = await readRegions(page);
         assert(mobile.regions.narrativeFrame.width <= 360);
         assert(mobile.regions.narrativeFrame.height < mobile.regions.story.height);
@@ -99,11 +126,13 @@ test('persistent book root and existing page rendering in Chromium', async (cont
           const toolbar = document.querySelector('#Toolbar').getBoundingClientRect();
           const frame = document.querySelector('[data-visual-surface="behind-one"]').getBoundingClientRect();
           const hit = document.elementFromPoint(toolbar.x + toolbar.width / 2, toolbar.y + toolbar.height / 2);
+
           return {
             inert: !!plane.closest('[inert]'),
             pointerEvents: getComputedStyle(plane).pointerEvents,
             bottom: frame.bottom,
-            viewportBottom: document.querySelector('[data-story-region="storyViewport"]').getBoundingClientRect().bottom,
+            viewportBottom: document.querySelector('[data-story-region="storyViewport"]')
+              .getBoundingClientRect().bottom,
             toolbarTop: toolbar.top,
             toolbarHit: document.querySelector('#Toolbar').contains(hit),
           };
@@ -113,11 +142,17 @@ test('persistent book root and existing page rendering in Chromium', async (cont
         assert.equal(layerInfo.bottom, layerInfo.viewportBottom);
         assert(layerInfo.bottom > layerInfo.toolbarTop);
         assert.equal(layerInfo.toolbarHit, true);
-        for (const [id, plane] of [['behind', 'belowNarrative'], ['above', 'aboveNarrative'], ['overlay', 'systemFeedback']]) {
+        for (const [id, plane] of [
+          ['behind', 'belowNarrative'],
+          ['above', 'aboveNarrative'],
+          ['overlay', 'systemFeedback'],
+        ]) {
           assert.equal(await page.locator(`[data-visual-plane="${plane}"] [data-effect-id="${id}-one"]`).count(), 1);
         }
-        const backgroundLayer = await page.locator('[data-visual-plane="background"]').evaluate((element) => Number(getComputedStyle(element).zIndex));
-        const textLayer = await page.locator('#narrative').evaluate((element) => Number(getComputedStyle(element).zIndex));
+        const backgroundLayer = await page.locator('[data-visual-plane="background"]')
+          .evaluate((element) => Number(getComputedStyle(element).zIndex));
+        const textLayer = await page.locator('#narrative')
+          .evaluate((element) => Number(getComputedStyle(element).zIndex));
         assert(backgroundLayer < textLayer, 'background is below the actual narrative');
 
         const fontButton = page.getByRole('button', { name: 'Увеличить размер текста', exact: true });
@@ -128,15 +163,22 @@ test('persistent book root and existing page rendering in Chromium', async (cont
         await page.getByText('1 из 5', { exact: true }).waitFor();
         assert.equal(await page.locator('html').evaluate((element) => getComputedStyle(element)
           .getPropertyValue('--font-scale')), fontScale, 'page count updates preserve reader settings');
-        assert.equal(await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')), true);
+        assert.equal(
+          await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')),
+          true,
+        );
 
         await page.getByTestId('loading').click();
         await page.locator('[data-story-content][aria-busy="true"]').waitFor({ state: 'attached' });
-        assert(await page.locator('[data-story-region="narrativeFrame"]').isVisible(), 'loader keeps permanent regions in layout');
+        assert(
+          await page.locator('[data-story-region="narrativeFrame"]').isVisible(),
+          'loader keeps permanent regions in layout',
+        );
         const spinner = await page.locator('[data-story-content]').evaluate((content) => {
           const wrapper = content.closest('[class*="AppWrapper"]');
           const style = getComputedStyle(wrapper, '::before');
           const bounds = wrapper.getBoundingClientRect();
+
           return {
             position: getComputedStyle(wrapper).position,
             display: style.display,
@@ -153,7 +195,10 @@ test('persistent book root and existing page rendering in Chromium', async (cont
         assert(Math.abs(spinner.horizontalSpace - spinner.width) < 1, 'spinner uses wrapper width');
         assert(Math.abs(spinner.verticalSpace - spinner.height) < 1, 'spinner uses wrapper height');
         assert(spinner.horizontalMargins < 1 && spinner.verticalMargins < 1, 'spinner is centered within wrapper');
-        assert.equal(await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')), true);
+        assert.equal(
+          await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')),
+          true,
+        );
         await page.getByTestId('loading').click();
         await page.getByTestId('page-one').waitFor();
 
@@ -165,16 +210,32 @@ test('persistent book root and existing page rendering in Chromium', async (cont
         assert.equal(await page.locator('[data-effect-id$="-one"]').count(), 0);
         await page.locator('[data-effect-id="background-two"]').waitFor();
         await page.locator('[data-effect-id="behind-two"]').waitFor();
-        assert.equal(await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')), true);
+        assert.equal(
+          await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')),
+          true,
+        );
 
         const viewport = await page.locator('[data-story-region="storyViewport"]').elementHandle();
         await page.getByTestId('empty').click();
         await page.waitForFunction(() => document.querySelector('#story-shell').dataset.pageId === 'page-3');
-        assert.equal(await viewport.evaluate((element) => element === document.querySelector('[data-story-region="storyViewport"]')), true);
-        assert(await page.locator('[data-story-region="narrativeFrame"]').isVisible(), 'empty content retains its shell');
-        assert.equal(await page.locator('[data-visual-plane]:not([data-visual-plane="systemFeedback"]) [data-effect-id]')
-          .count(), 0);
-        assert.equal(await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')), true);
+        assert.equal(
+          await viewport.evaluate((element) => element === document.querySelector(
+            '[data-story-region="storyViewport"]',
+          )),
+          true,
+        );
+        assert(
+          await page.locator('[data-story-region="narrativeFrame"]').isVisible(),
+          'empty content retains its shell',
+        );
+        assert.equal(
+          await page.locator('[data-visual-plane]:not([data-visual-plane="systemFeedback"]) [data-effect-id]')
+            .count(), 0,
+        );
+        assert.equal(
+          await book.evaluate((element) => element === document.querySelector('[data-story-region="story"]')),
+          true,
+        );
         assert.deepEqual(errors, []);
       } finally {
         await page.close();

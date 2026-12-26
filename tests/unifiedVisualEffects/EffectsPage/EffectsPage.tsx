@@ -27,7 +27,11 @@ export const EffectsPage = ({ number }: {
     kind: 'shadow',
     shadow: {
       id: 'shadow',
-      sides: ['top', 'left', 'right'],
+      sides: [
+        'top',
+        'left',
+        'right',
+      ],
       thickness: 45,
       style: { color: '#ff6a00' },
     },
@@ -67,6 +71,7 @@ export const EffectsPage = ({ number }: {
       <h2>
         Страница {number}
       </h2>
+
       <article
         style={{
           height: 1700,

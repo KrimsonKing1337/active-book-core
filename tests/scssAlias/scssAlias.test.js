@@ -3,8 +3,13 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, test } from 'node:test';
+import {
+  afterEach,
+  beforeEach,
+  test,
+} from 'node:test';
 import { fileURLToPath } from 'node:url';
+
 import { rewriteScss } from '../../scripts/scssAlias.js';
 
 const scriptsDirectory = fileURLToPath(new URL('../../scripts/', import.meta.url));
@@ -42,14 +47,14 @@ afterEach(() => {
 test('rewrites @use, @forward, and multiple @import paths', () => {
   const content = [
     '@use "~styles/variables" as v;',
-    "@forward '~styles/forward';",
+    '@forward \'~styles/forward\';',
     '@import "~styles/variables", "~styles/forward";',
   ].join('\n');
   const result = transform(content);
 
   assert.equal(result.content, [
     '@use "../styles/variables" as v;',
-    "@forward '../styles/forward';",
+    '@forward \'../styles/forward\';',
     '@import "../styles/variables", "../styles/forward";',
   ].join('\n'));
   assert.equal(result.replacementsCount, 4);
@@ -96,7 +101,7 @@ test('recognizes Sass index files and is idempotent', () => {
 test('rejects aliases that are missing, dynamic, or outside output directory', () => {
   assert.throws(() => transform('@use "~styles/missing";'), /Alias target not found/);
   assert.throws(() => transform('@use "~styles/#{name}";'), /Dynamic alias paths/);
-  assert.throws(() => transform('@use "~styles\/..\/..\/private";'), /Invalid alias path/);
+  assert.throws(() => transform('@use "~styles/../../private";'), /Invalid alias path/);
 });
 
 test('reports syntax issues in strings and URLs', () => {

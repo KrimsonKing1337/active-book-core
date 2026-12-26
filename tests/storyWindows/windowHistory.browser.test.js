@@ -12,8 +12,11 @@ const openFixture = async (context) => {
   await page.evaluate(() => {
     history.replaceState({ external: { route: 7 } }, '');
     window.popCount = 0;
-    addEventListener('popstate', () => { window.popCount += 1; });
+    addEventListener('popstate', () => {
+      window.popCount += 1;
+    });
   });
+
   return { page, origin };
 };
 const travel = (page, delta) => page.evaluate((delta) => new Promise((resolve) => {
@@ -43,7 +46,12 @@ test('one Base/Guard pair for A → B → C; Forward stays inert across repeated
   assert.equal(await page.evaluate(() => history.length), initialLength + 1);
   assert.equal(page.url(), url);
   assert.deepEqual(await page.evaluate(() => history.state.external), { route: 7 });
-  assert.deepEqual(Object.keys(firstMarker).sort(), ['pairId', 'position', 'sessionId', 'version']);
+  assert.deepEqual(Object.keys(firstMarker).sort(), [
+    'pairId',
+    'position',
+    'sessionId',
+    'version',
+  ]);
   await travel(page, -1);
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   assert.equal(await active(page), null);
@@ -76,6 +84,7 @@ test('close button and Escape consume Guard; reopen during pending Back survives
     const previous = window.windowFixture.open('old');
     window.windowFixture.captureCallbacks();
     window.windowFixture.requestClose(previous);
+
     return window.windowFixture.open('successor');
   });
   await page.getByRole('dialog', { name: 'Окно successor', exact: true }).waitFor();

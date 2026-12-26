@@ -20,7 +20,9 @@ export const Through = (props: VisualRendererProps) => {
   const waveRef = useRef<HTMLDivElement>(null);
   const { elements } = useStoryRegions();
   const origin = useRelativeOrigin({
-    source: elements.narrativeFrame, target: nodeRef, y: 1,
+    source: elements.narrativeFrame,
+    target: nodeRef,
+    y: 1,
   });
   const { token } = useAnimationPlayback(props, () => {
     const wave = waveRef.current;
@@ -30,14 +32,19 @@ export const Through = (props: VisualRendererProps) => {
     }
 
     const effect = startCssAnimation({
-      node: wave, className: styles.Propagation, duration: numberParam(props.params, 'duration', 2000),
+      node: wave,
+      className: styles.Propagation,
+      duration: numberParam(props.params, { name: 'duration', fallback: 2000 }),
     });
 
     return { animations: [effect.animation], cleanup: effect.cleanup };
   });
   const style: CSSProperties = {
-    color: stringParam(props.params, 'color', '#75e1d5'),
-    opacity: numberParam(props.params, 'intensity', 0.85) * numberParam(props.params, 'opacity', 1),
+    color: stringParam(props.params, { name: 'color', fallback: '#75e1d5' }),
+    opacity: numberParam(props.params, { name: 'intensity', fallback: 0.85 }) * numberParam(
+      props.params,
+      { name: 'opacity', fallback: 1 },
+    ),
   };
   const waveStyle = {
     left: origin.x,

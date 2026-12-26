@@ -1,4 +1,10 @@
-import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type { VisualRendererProps } from '@active-book/types';
 
@@ -73,7 +79,7 @@ export const useAnimationPlayback = (props: VisualRendererProps, build: () => De
 
       cancel();
       const { props: currentProps, build: buildAnimations } = currentRef.current;
-      const duration = Math.max(100, numberParam(currentProps.params, 'duration', 2000));
+      const duration = Math.max(100, numberParam(currentProps.params, { name: 'duration', fallback: 2000 }));
       const reporter = session.runs.start(props.id);
       let bundle: DemoAnimations;
 
@@ -124,7 +130,12 @@ export const useAnimationPlayback = (props: VisualRendererProps, build: () => De
       }
     },
     stop,
-  }), [props.id, session, cancel, stop]);
+  }), [
+    props.id,
+    session,
+    cancel,
+    stop,
+  ]);
 
   useLayoutEffect(() => cancel, [cancel]);
 

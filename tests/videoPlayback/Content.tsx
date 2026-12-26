@@ -39,15 +39,21 @@ export const Content = () => {
         <InteractiveText aria-haspopup="dialog" onClick={gallery.open}>
           Video gallery
         </InteractiveText>
+
         {' · '}
+
         <InteractiveText ref={otherRef} aria-haspopup="dialog" onClick={other.open}>
           Other dialog
         </InteractiveText>
+
         {' · '}
+
         <InteractiveText aria-haspopup="dialog" onClick={native.open}>
           Native dialog
         </InteractiveText>
+
         {' · '}
+
         <InteractiveText aria-haspopup="dialog" onClick={carousel.open}>
           Native carousel
         </InteractiveText>
@@ -80,20 +86,23 @@ export const Content = () => {
 
       <FixtureDialog target={carousel.target} title="Native carousel">
         <Carousel
-          slides={[<video
-            key="a"
-            data-testid="native-a"
-            controls
-            muted
-            src="/tests/unifiedVisualEffects/movie.webm"
-          />, <video
-            key="b"
-            data-testid="native-b"
-            controls
-            muted
-            autoPlay
-            src="/tests/unifiedVisualEffects/movie.webm"
-          />]}
+          slides={[
+            <video
+              key="a"
+              data-testid="native-a"
+              controls
+              muted
+              src="/tests/unifiedVisualEffects/movie.webm"
+            />,
+            <video
+              key="b"
+              data-testid="native-b"
+              controls
+              muted
+              autoPlay
+              src="/tests/unifiedVisualEffects/movie.webm"
+            />,
+          ]}
         />
       </FixtureDialog>
 

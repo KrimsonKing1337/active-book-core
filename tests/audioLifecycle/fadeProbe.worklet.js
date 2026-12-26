@@ -8,7 +8,11 @@ class FadeProbe extends AudioWorkletProcessor {
       energy += sampleCur * sampleCur;
     }
 
-    this.port.postMessage({ frame: currentFrame, count, energy });
+    this.port.postMessage({
+      frame: currentFrame,
+      count,
+      energy,
+    });
 
     return true;
   }

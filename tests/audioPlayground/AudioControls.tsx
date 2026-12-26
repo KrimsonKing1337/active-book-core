@@ -1,15 +1,16 @@
 import { type ChangeEvent, useState } from 'react';
 
-import {
-  DEFAULT_AUDIO_RELATIVE_VOLUME,
-  MAX_AUDIO_RELATIVE_VOLUME,
-  MIN_AUDIO_RELATIVE_VOLUME,
-} from '@utils/effects/audio/audioVolume';
 
 import { useDispatch, useSelector } from '@store';
 import { volumeActions, volumeSelectors } from '@store/volume';
 
 import { useAudioController } from '@hooks/effects';
+
+import {
+  DEFAULT_AUDIO_RELATIVE_VOLUME,
+  MAX_AUDIO_RELATIVE_VOLUME,
+  MIN_AUDIO_RELATIVE_VOLUME,
+} from '@utils/effects/audio/audioVolume';
 
 
 import { effects } from './effects';

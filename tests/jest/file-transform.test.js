@@ -7,7 +7,11 @@ import jestConfig from '../../jest.config.js';
 import fileTransform from '../../config/jest/file-transform.js';
 
 test('routes non-script assets to the file transformer', () => {
-  const filenames = ['/assets/movie.webm', '/assets/image.gif', '/assets/player.wasm'];
+  const filenames = [
+    '/assets/movie.webm',
+    '/assets/image.gif',
+    '/assets/player.wasm',
+  ];
 
   for (const filenameCur of filenames) {
     const matchingTransform = Object.entries(jestConfig.transform).find(([pattern]) => {

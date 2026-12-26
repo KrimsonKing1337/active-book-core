@@ -12,17 +12,19 @@ const go = async (page, number) => {
   await page.locator(`[data-playground-page="${number}"]`).waitFor();
   await settle(page);
 };
-const dispatch = (page, type, payload) => page.evaluate(async ({ type, payload }) => {
+const dispatch = (page, { type, payload }) => page.evaluate(async ({ type, payload }) => {
   const { store } = await import('/src/store/index.ts');
   store.dispatch({ type, payload });
 }, { type, payload });
 const activeWindow = (page) => page.evaluate(async () => {
   const { store } = await import('/src/store/index.ts');
+
   return store.getState().windows.activeWindow?.kind ?? null;
 });
 const waitWindow = (page, windowId) => page.waitForFunction(async (windowId) => {
   const { store } = await import('/src/store/index.ts');
   const current = store.getState().windows.activeWindow?.kind ?? null;
+
   return current === windowId;
 }, windowId);
 
@@ -44,44 +46,61 @@ for (const mode of ['reader', 'editor']) {
       const range = document.querySelector('[data-ball="range-ball"]');
       const pageBall = document.querySelector('[data-ball="page-ball"]');
       window.identityProbe = {
-        root: query('story'), shell: document.querySelector('#story-shell'), content: query('narrativeContent'),
-        viewportFrame: query('storyViewportFrame'), toolbarFrame: query('toolbarFrame'),
-        viewport: query('storyViewport'), narrative: query('narrativeViewport'),
+        root: query('story'),
+        shell: document.querySelector('#story-shell'),
+        content: query('narrativeContent'),
+        viewportFrame: query('storyViewportFrame'),
+        toolbarFrame: query('toolbarFrame'),
+        viewport: query('storyViewport'),
+        narrative: query('narrativeViewport'),
         scroll: document.querySelector('#narrative'),
         regionHosts: [...document.querySelectorAll('[data-visual-host]')],
-        frame: query('narrativeFrame'), toolbar: document.querySelector('#Toolbar'),
-        range, pageBall, localHost: range.parentElement,
-        animation: range.getAnimations()[0], pageAnimation: pageBall.getAnimations()[0],
+        frame: query('narrativeFrame'),
+        toolbar: document.querySelector('#Toolbar'),
+        range,
+        pageBall,
+        localHost: range.parentElement,
+        animation: range.getAnimations()[0],
+        pageAnimation: pageBall.getAnimations()[0],
         time: range.getAnimations()[0].currentTime,
       };
       document.querySelector('#narrative').scrollTop = 320;
     });
-    await dispatch(page, '@segments/setSegmentsCount', 17);
+    await dispatch(page, { type: '@segments/setSegmentsCount', payload: 17 });
     await go(page, 2);
     assert.equal(await page.locator('#narrative').evaluate((element) => element.scrollTop), 0);
     assert.equal(await page.evaluate(async () => {
       const { store } = await import('/src/store/index.ts');
+
       return store.getState().segments.count;
     }), 0, 'page boundary resets segments');
     await page.waitForFunction(() => window.identityProbe.animation.currentTime > window.identityProbe.time + 50);
     for (const number of [2, 4]) {
-      await page.evaluate(() => { window.identityProbe.time = window.identityProbe.animation.currentTime; });
+      await page.evaluate(() => {
+        window.identityProbe.time = window.identityProbe.animation.currentTime;
+      });
       await go(page, number);
       const result = await page.evaluate(() => {
         const old = window.identityProbe;
         const query = (region) => document.querySelector(`[data-story-region="${region}"]`);
         const range = document.querySelector('[data-ball="range-ball"]');
+
         return {
-          root: old.root === query('story'), shell: old.shell === document.querySelector('#story-shell'),
-          content: old.content === query('narrativeContent'), viewportFrame: old.viewportFrame === query('storyViewportFrame'),
+          root: old.root === query('story'),
+          shell: old.shell === document.querySelector('#story-shell'),
+          content: old.content === query('narrativeContent'),
+          viewportFrame: old.viewportFrame === query('storyViewportFrame'),
           toolbarFrame: old.toolbarFrame === query('toolbarFrame'),
-          viewport: old.viewport === query('storyViewport'), narrative: old.narrative === query('narrativeViewport'),
+          viewport: old.viewport === query('storyViewport'),
+          narrative: old.narrative === query('narrativeViewport'),
           scroll: old.scroll === document.querySelector('#narrative'),
           regionHosts: old.regionHosts.length === 8 && old.regionHosts.every((host) => {
             return host === document.querySelector(`[data-visual-host="${host.dataset.visualHost}"]`);
           }),
-          frame: old.frame === query('narrativeFrame'), toolbar: old.toolbar === document.querySelector('#Toolbar'),
-          host: old.localHost === range.parentElement, ball: old.range === range,
+          frame: old.frame === query('narrativeFrame'),
+          toolbar: old.toolbar === document.querySelector('#Toolbar'),
+          host: old.localHost === range.parentElement,
+          ball: old.range === range,
           animation: old.animation === range.getAnimations()[0],
           progressed: old.animation.currentTime >= old.time,
           pageRemoved: !old.pageBall.isConnected && old.pageAnimation.playState === 'idle',
@@ -95,12 +114,14 @@ for (const mode of ['reader', 'editor']) {
     assert.equal(await page.locator('[data-ball]').count(), 0);
     assert.equal(await page.evaluate(() => {
       const old = window.identityProbe;
+
       return !old.range.isConnected && old.animation.playState === 'idle' && old.animation.currentTime === null;
     }), true);
     await go(page, 1);
     assert.equal(await page.evaluate(() => {
       const old = window.identityProbe;
       const current = document.querySelector('[data-ball="range-ball"]');
+
       return current !== old.range && current.getAnimations()[0] !== old.animation;
     }), true);
     await page.getByTestId('content-next').focus();
@@ -134,7 +155,10 @@ for (const mode of ['reader', 'editor']) {
       && window.finalProbe.animation.playState === 'idle'), true);
     await page.evaluate(() => window.playground.setVisible(true));
     await page.locator('[data-ball="range-ball"]').waitFor();
-    assert.equal(await page.evaluate(() => document.querySelector('[data-ball="range-ball"]') !== window.finalProbe.ball), true);
+    assert.equal(
+      await page.evaluate(() => document.querySelector('[data-ball="range-ball"]') !== window.finalProbe.ball),
+      true,
+    );
     assert.deepEqual(errors, []);
   });
 }
@@ -163,8 +187,12 @@ test('book windows use one same-URL history entry and release browser Back', asy
     const { store } = await import('/src/store/index.ts');
     const { windows } = store.getState();
     store.dispatch({ type: '@windows/open', payload: {
-      sessionId: windows.sessionId, pageId: windows.pageId, instanceId: 'bookmarks-test',
-      kind: 'bookmarks', contentId: 'bookmarks', canClose: true,
+      sessionId: windows.sessionId,
+      pageId: windows.pageId,
+      instanceId: 'bookmarks-test',
+      kind: 'bookmarks',
+      contentId: 'bookmarks',
+      canClose: true,
     } });
   });
   await waitWindow(page, 'bookmarks');
@@ -177,7 +205,8 @@ test('book windows use one same-URL history entry and release browser Back', asy
   await page.locator('[data-welcome-tour-id="bookmarks"]').click();
   await page.locator('#bookmarks').getByText('Закрыть', { exact: true }).click();
   await waitWindow(page, null);
-  await page.waitForFunction(() => history.state?.hostApplication === 'kept' && history.state.activeBookWindows?.position === 'base');
+  await page.waitForFunction(() => history.state?.hostApplication === 'kept' && history.state
+    .activeBookWindows?.position === 'base');
   // Forward across an explicitly dismissed window stays closed.
   await page.goForward();
   assert.equal(await activeWindow(page), null);
@@ -197,6 +226,7 @@ test('book windows use one same-URL history entry and release browser Back', asy
   assert.equal(page.url(), url);
   const state = await page.evaluate(async () => {
     const { store } = await import('/src/store/index.ts');
+
     return store.getState();
   });
   assert.equal('menuActiveState' in state.main, false);
@@ -237,7 +267,7 @@ test('TOC, bookmarks and informational Modal navigate and consume the same-URL h
   await page.goto(`${origin}/tests/visualPlayground/?mode=reader`);
   await page.locator('[data-demo-effect="frame"]').waitFor();
   const url = page.url();
-  await dispatch(page, '@main/setTableOfContents', [{ title: 'Лес после дождя', pageNumber: 4 }]);
+  await dispatch(page, { type: '@main/setTableOfContents', payload: [{ title: 'Лес после дождя', pageNumber: 4 }] });
   await page.locator('[data-welcome-tour-id="config"]').click();
   await page.getByRole('button', { name: 'Оглавление', exact: true }).click();
   await waitWindow(page, 'tableOfContents');
@@ -245,7 +275,7 @@ test('TOC, bookmarks and informational Modal navigate and consume the same-URL h
   await page.locator('[data-playground-page="4"]').waitFor();
   await page.waitForFunction(() => history.state?.activeBookWindows?.position === 'base');
   await waitWindow(page, null);
-  await dispatch(page, '@bookmarks/setBookmarks', [2]);
+  await dispatch(page, { type: '@bookmarks/setBookmarks', payload: [2] });
   await page.locator('[data-welcome-tour-id="bookmarks"]').click();
   await waitWindow(page, 'bookmarks');
   await page.locator('#bookmarks').getByText('Страница 2', { exact: true }).click();

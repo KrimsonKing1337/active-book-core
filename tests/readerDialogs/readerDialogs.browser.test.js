@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { openDialogs, travel, waitPosition } from './readerDialogsFixture.js';
+import {
+  openDialogs,
+  travel,
+  waitPosition,
+} from './readerDialogsFixture.js';
 
 const prefsKey = 'active-book:dialog-preferences';
 
@@ -121,6 +125,7 @@ test('replacement pauses/reset video A, plays B and never returns focus into the
   assert.ok(await oldVideo.evaluate((video) => video.paused && video.currentTime === 0));
   await page.waitForFunction(() => {
     const video = document.querySelector('[role="dialog"] video');
+
     return video && !video.paused && video.currentTime > 0.2;
   });
   await page.waitForFunction(() => document.querySelector('[role="dialog"]').contains(document.activeElement));
@@ -134,6 +139,7 @@ test('replacement pauses/reset video A, plays B and never returns focus into the
   await page.getByRole('button', { name: 'Видео A', exact: true }).click();
   await page.waitForFunction(() => {
     const video = document.querySelector('[role="dialog"] video');
+
     return video && !video.paused && video.currentTime < 1;
   });
 });
@@ -162,28 +168,34 @@ test('hidden trigger, real owner unmount and page navigation use viewport fallba
   assert.equal(await page.evaluate(() => window.readDialogState().windows.activeWindow), null);
 });
 
-test('mobile media controls share reader preferences; preview writes neither preferences nor History', async (context) => {
-  const { page, origin } = await openDialogs(context, { page: { viewport: { width: 390, height: 740 }, hasTouch: true } });
-  await page.getByRole('button', { name: 'Видео A', exact: true }).click();
-  await page.getByRole('button', { name: 'Развернуть окно', exact: true }).tap();
-  await page.getByRole('button', { name: 'Заполнить область', exact: true }).tap();
-  await page.keyboard.press('Escape');
-  await waitPosition(page, 'base');
-  await page.getByRole('button', { name: 'Секрет', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Секрет', exact: true });
-  assert.equal(await dialog.getAttribute('data-fullscreen'), 'true');
-  assert.equal(await dialog.getAttribute('data-object-fit'), 'cover');
-  assert.equal(await dialog.locator('img').evaluate((image) => getComputedStyle(image).objectFit), 'cover');
-  const saved = await page.evaluate((key) => localStorage.getItem(key), prefsKey);
-  await page.goto(`${origin}/tests/readerDialogs/?mode=editor`);
-  const length = await page.evaluate(() => history.length);
-  await page.getByRole('button', { name: 'Видео A', exact: true }).click();
-  assert.equal(await page.getByRole('dialog').count(), 0, 'preview does not claim reader ownership');
-  assert.equal(await page.evaluate(() => history.length), length);
-  await page.setViewportSize({ width: 1100, height: 850 });
-  await page.goto(`${origin}/tests/storyDialog/?mode=editor`);
-  await page.getByRole('button', { name: 'Открыть окно', exact: true }).click();
-  await page.getByRole('button', { name: 'Развернуть окно', exact: true }).click();
-  await page.getByRole('button', { name: 'Заполнить область', exact: true }).click();
-  assert.equal(await page.evaluate((key) => localStorage.getItem(key), prefsKey), saved);
-});
+test(
+  'mobile media controls share reader preferences; preview writes neither preferences nor History',
+  async (context) => {
+    const { page, origin } = await openDialogs(
+      context,
+      { page: { viewport: { width: 390, height: 740 }, hasTouch: true } },
+    );
+    await page.getByRole('button', { name: 'Видео A', exact: true }).click();
+    await page.getByRole('button', { name: 'Развернуть окно', exact: true }).tap();
+    await page.getByRole('button', { name: 'Заполнить область', exact: true }).tap();
+    await page.keyboard.press('Escape');
+    await waitPosition(page, 'base');
+    await page.getByRole('button', { name: 'Секрет', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Секрет', exact: true });
+    assert.equal(await dialog.getAttribute('data-fullscreen'), 'true');
+    assert.equal(await dialog.getAttribute('data-object-fit'), 'cover');
+    assert.equal(await dialog.locator('img').evaluate((image) => getComputedStyle(image).objectFit), 'cover');
+    const saved = await page.evaluate((key) => localStorage.getItem(key), prefsKey);
+    await page.goto(`${origin}/tests/readerDialogs/?mode=editor`);
+    const length = await page.evaluate(() => history.length);
+    await page.getByRole('button', { name: 'Видео A', exact: true }).click();
+    assert.equal(await page.getByRole('dialog').count(), 0, 'preview does not claim reader ownership');
+    assert.equal(await page.evaluate(() => history.length), length);
+    await page.setViewportSize({ width: 1100, height: 850 });
+    await page.goto(`${origin}/tests/storyDialog/?mode=editor`);
+    await page.getByRole('button', { name: 'Открыть окно', exact: true }).click();
+    await page.getByRole('button', { name: 'Развернуть окно', exact: true }).click();
+    await page.getByRole('button', { name: 'Заполнить область', exact: true }).click();
+    assert.equal(await page.evaluate((key) => localStorage.getItem(key), prefsKey), saved);
+  },
+);

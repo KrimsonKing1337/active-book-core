@@ -34,7 +34,11 @@ export const meter = () => {
     silentOutput.disconnect();
   };
 
-  return { rms, close, windowDuration: analyser.fftSize / howler.ctx.sampleRate };
+  return {
+    rms,
+    close,
+    windowDuration: analyser.fftSize / howler.ctx.sampleRate,
+  };
 };
 
 export const until = async (predicate) => {
@@ -59,9 +63,17 @@ export const timedMeter = async () => {
   let recordedUntil = 0;
 
   probe.port.onmessage = ({ data }) => {
-    const { frame, count, energy } = data;
+    const {
+      frame,
+      count,
+      energy,
+    } = data;
     const time = (frame + count / 2) / ctx.sampleRate;
-    blocks.push({ time, count, energy });
+    blocks.push({
+      time,
+      count,
+      energy,
+    });
     recordedUntil = (frame + count) / ctx.sampleRate;
   };
 

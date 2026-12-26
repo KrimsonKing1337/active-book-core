@@ -1,4 +1,8 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 
 import type { VisualRendererProps } from '@active-book/types';
 
@@ -24,14 +28,22 @@ export const SingleScene = (props: VisualRendererProps) => {
     return [
       { clipPath: `circle(0px at ${center})`, opacity: 1 },
       {
-        clipPath: full, opacity: 1, offset: 0.5,
+        clipPath: full,
+        opacity: 1,
+        offset: 0.5,
       },
       {
-        clipPath: full, opacity: 1, offset: 0.85,
+        clipPath: full,
+        opacity: 1,
+        offset: 0.85,
       },
       { clipPath: full, opacity: 0 },
     ];
-  }, [origin.x, origin.y, origin.radius]);
+  }, [
+    origin.x,
+    origin.y,
+    origin.radius,
+  ]);
 
   useLayoutEffect(() => {
     const effect = shadeRef.current?.effect;
@@ -49,21 +61,23 @@ export const SingleScene = (props: VisualRendererProps) => {
       throw new Error('Scene is not attached');
     }
 
-    const duration = numberParam(props.params, 'duration', 2000);
+    const duration = numberParam(props.params, { name: 'duration', fallback: 2000 });
     const shade = node.animate(keyframes, {
       duration,
       fill: 'both',
     });
     shadeRef.current = shade;
     const shrink = startCssAnimation({
-      node: viewport, className: styles.Shrink, duration,
+      node: viewport,
+      className: styles.Shrink,
+      duration,
     });
 
     return { animations: [shade, shrink.animation], cleanup: shrink.cleanup };
   });
   const style = {
-    color: stringParam(props.params, 'color', '#11131f'),
-    opacity: numberParam(props.params, 'opacity', 1),
+    color: stringParam(props.params, { name: 'color', fallback: '#11131f' }),
+    opacity: numberParam(props.params, { name: 'opacity', fallback: 1 }),
   };
 
   return (
