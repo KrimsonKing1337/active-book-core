@@ -60,10 +60,21 @@ const Controls = () => {
 
   return (
     <aside>
-      <button onClick={() => void light.play()}>Test torch</button>
-      <button onClick={light.stop}>Stop torch</button>
-      <button onClick={() => vibrationOn(800)}>Test motor</button>
-      <button onClick={vibrationOff}>Stop motor</button>
+      <button onClick={() => void light.play()}>
+        Test torch
+      </button>
+
+      <button onClick={light.stop}>
+        Stop torch
+      </button>
+
+      <button onClick={() => vibrationOn(800)}>
+        Test motor
+      </button>
+
+      <button onClick={vibrationOff}>
+        Stop motor
+      </button>
     </aside>
   );
 };
@@ -74,7 +85,11 @@ const PreparedPage = ({ loading, name }: {
 }) => {
   use(loading);
 
-  return <p>{name}</p>;
+  return (
+    <p>
+      {name}
+    </p>
+  );
 };
 
 const effects: HardwareEffect[] = [
@@ -136,7 +151,14 @@ createRoot(document.getElementById('root')!).render(
           storyPages={[
             { id: 'first', content: <PreparedPage loading={first.promise} name="First" /> },
             { id: 'second', content: <PreparedPage loading={second.promise} name="Second" /> },
-            { id: 'outside', content: <p>Outside</p> },
+            {
+              id: 'outside',
+              content: (
+                <p>
+                  Outside
+                </p>
+              ),
+            },
           ]}
           editorTools={<Controls />}
         />

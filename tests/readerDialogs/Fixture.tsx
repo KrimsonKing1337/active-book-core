@@ -56,14 +56,23 @@ export const Fixture = () => {
   return (
     <AppModeContext value={mode}>
       <StoreProvider>
-        <output data-testid="continued">{continued}</output>
+        <output data-testid="continued">
+          {continued}
+        </output>
 
         <AppWrapper
           config={config}
           initialPageId={initialPageId}
           storyPages={[
             { id: 'page-a', content: <Content /> },
-            { id: 'page-b', content: <p data-testid="second-page">Вторая страница</p> },
+            {
+              id: 'page-b',
+              content: (
+                <p data-testid="second-page">
+                  Вторая страница
+                </p>
+              ),
+            },
           ]}
           tableOfContents={[]}
         >

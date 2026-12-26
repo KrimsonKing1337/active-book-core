@@ -58,7 +58,10 @@ export const Gallery = ({ prefix }: GalleryProps) => {
 
   return (
     <div data-testid={`${prefix}-gallery`} style={{ width, maxWidth: '100%' }}>
-      <output data-testid="revision">{revision}</output>
+      <output data-testid="revision">
+        {revision}
+      </output>
+
       <Carousel slides={slides} />
     </div>
   );

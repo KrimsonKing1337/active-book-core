@@ -9,7 +9,11 @@ import { useConfirmationCountdown } from '../hooks';
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
-const strict = ({ children }: PropsWithChildren) => <StrictMode>{children}</StrictMode>;
+const strict = ({ children }: PropsWithChildren) => (
+  <StrictMode>
+    {children}
+  </StrictMode>
+);
 
 test('no delay is ready immediately without scheduling a timer', () => {
   const { result } = renderHook(() => useConfirmationCountdown({ instanceId: 'a', delayMs: 0 }));

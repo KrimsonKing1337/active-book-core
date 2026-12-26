@@ -30,6 +30,12 @@ const Regions = () => {
     content: null,
   };
 
+  const handleResizeViewport = () => {
+    if (elements.narrativeViewport) {
+      elements.narrativeViewport.style.height = '140px';
+    }
+  };
+
   return (
     <>
       <button type="button" onClick={() => setWidth(420)}>
@@ -38,11 +44,7 @@ const Regions = () => {
 
       <button
         type="button"
-        onClick={() => {
-          if (elements.narrativeViewport) {
-            elements.narrativeViewport.style.height = '140px';
-          }
-        }}
+        onClick={handleResizeViewport}
       >
         Resize narrative viewport
       </button>

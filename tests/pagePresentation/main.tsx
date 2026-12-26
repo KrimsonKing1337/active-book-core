@@ -81,7 +81,10 @@ const AsyncPrimary = () => {
 
   return (
     <>
-      <button type="button" onClick={() => mark('interaction')}>Story action</button>
+      <button type="button" onClick={() => mark('interaction')}>
+        Story action
+      </button>
+
       <Img src="/delayed-page.svg" />
 
       {new URLSearchParams(location.search).has('dotlottie') && (
@@ -108,7 +111,9 @@ const AsyncPrimary = () => {
       {new URLSearchParams(location.search).has('carousel') && (
         <Carousel
           slides={[
-            <p key="first">First slide</p>,
+            <p key="first">
+              First slide
+            </p>,
             <Img
               key="image"
               data-testid="hidden-image"
@@ -162,7 +167,17 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <StoreProvider>
       <AppWrapper
-        storyPages={[{ id: 'first', content: <AsyncPrimary /> }, { id: 'second', content: <p>Second story</p> }]}
+        storyPages={[
+          { id: 'first', content: <AsyncPrimary /> },
+          {
+            id: 'second',
+            content: (
+              <p>
+                Second story
+              </p>
+            ),
+          },
+        ]}
         initialPageId="first"
         config={{
           id: 'presentation-test',
@@ -187,7 +202,11 @@ createRoot(document.getElementById('root')!).render(
             Renderer: RenderEffect,
           },
         ]}
-        editorTools={<button type="button" onClick={() => mark('global')}>Global action</button>}
+        editorTools={(
+          <button type="button" onClick={() => mark('global')}>
+            Global action
+          </button>
+        )}
       />
     </StoreProvider>
   </StrictMode>,

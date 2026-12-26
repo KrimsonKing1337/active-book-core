@@ -121,7 +121,14 @@ root.render(
           'two',
           'three',
           'four',
-        ].map((id) => ({ id, content: <p>{id}</p> }))}
+        ].map((id) => ({
+          id,
+          content: (
+            <p>
+              {id}
+            </p>
+          ),
+        }))}
         initialPageId={initialPageId}
         audioDescriptions={audioDescriptions}
         config={{
@@ -130,7 +137,11 @@ root.render(
           defaultTheme: 'dark',
         }}
         tableOfContents={[]}
-        editorTools={<button type="button">Enable audio</button>}
+        editorTools={(
+          <button type="button">
+            Enable audio
+          </button>
+        )}
       />
     </StoreProvider>
   </StrictMode>,

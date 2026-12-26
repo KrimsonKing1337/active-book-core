@@ -78,7 +78,9 @@ const LateHandle = (props: VisualRendererProps) => {
     };
   }, []);
 
-  return ready && <Renderer {...props} />;
+  return ready && (
+    <Renderer {...props} />
+  );
 };
 
 const AwaitPage = ({ gate, name }: {
@@ -87,7 +89,11 @@ const AwaitPage = ({ gate, name }: {
 }) => {
   use(gate);
 
-  return <p data-visual-page={name}>{name}</p>;
+  return (
+    <p data-visual-page={name}>
+      {name}
+    </p>
+  );
 };
 
 const lifetime: VisualEffectRegistration['lifetime'] = {
@@ -234,9 +240,30 @@ createRoot(document.getElementById('root')!).render(
           storyPages={[
             { id: 'first', content: <AwaitPage gate={first.promise} name="first" /> },
             { id: 'blocked', content: <AwaitPage gate={blocked.promise} name="blocked" /> },
-            { id: 'third', content: <p data-visual-page="third">Third</p> },
-            { id: 'outside', content: <p data-visual-page="outside">Outside</p> },
-            { id: 'last', content: <p data-visual-page="last">Last</p> },
+            {
+              id: 'third',
+              content: (
+                <p data-visual-page="third">
+                  Third
+                </p>
+              ),
+            },
+            {
+              id: 'outside',
+              content: (
+                <p data-visual-page="outside">
+                  Outside
+                </p>
+              ),
+            },
+            {
+              id: 'last',
+              content: (
+                <p data-visual-page="last">
+                  Last
+                </p>
+              ),
+            },
           ]}
         />
       </StoreProvider>

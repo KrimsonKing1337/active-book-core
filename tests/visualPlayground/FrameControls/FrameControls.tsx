@@ -25,9 +25,17 @@ export const FrameControls = ({ settings, onChange }: FrameControlsProps) => {
             value={settings.framePreset}
             onChange={(event) => onChange({ framePreset: event.target.value as Settings['framePreset'] })}
           >
-            <option value="pulse">Пульсация</option>
-            <option value="police">Police</option>
-            <option value="caramel">Caramel</option>
+            <option value="pulse">
+              Пульсация
+            </option>
+
+            <option value="police">
+              Police
+            </option>
+
+            <option value="caramel">
+              Caramel
+            </option>
           </select>
         </label>
 
@@ -40,10 +48,21 @@ export const FrameControls = ({ settings, onChange }: FrameControlsProps) => {
           value={settings.plane}
           onChange={(e) => onChange({ plane: e.target.value as Settings['plane'] })}
         >
-          <option value="aboveStoryControls">Над кнопками</option>
-          <option value="background">Фон</option>
-          <option value="aboveNarrative">Над текстом</option>
-          <option value="belowNarrative">Под текстом</option>
+          <option value="aboveStoryControls">
+            Над кнопками
+          </option>
+
+          <option value="background">
+            Фон
+          </option>
+
+          <option value="aboveNarrative">
+            Над текстом
+          </option>
+
+          <option value="belowNarrative">
+            Под текстом
+          </option>
         </select>
       </label>
 
@@ -55,15 +74,41 @@ export const FrameControls = ({ settings, onChange }: FrameControlsProps) => {
               value={settings.frameAnchor}
               onChange={(e) => onChange({ frameAnchor: e.target.value as Settings['frameAnchor'] })}
             >
-              <option value="top-left">Слева сверху</option>
-              <option value="top">Сверху</option>
-              <option value="top-right">Справа сверху</option>
-              <option value="left">Слева</option>
-              <option value="center">Центр</option>
-              <option value="right">Справа</option>
-              <option value="bottom-left">Слева снизу</option>
-              <option value="bottom-right">Справа снизу</option>
-              <option value="bottom">Снизу</option>
+              <option value="top-left">
+                Слева сверху
+              </option>
+
+              <option value="top">
+                Сверху
+              </option>
+
+              <option value="top-right">
+                Справа сверху
+              </option>
+
+              <option value="left">
+                Слева
+              </option>
+
+              <option value="center">
+                Центр
+              </option>
+
+              <option value="right">
+                Справа
+              </option>
+
+              <option value="bottom-left">
+                Слева снизу
+              </option>
+
+              <option value="bottom-right">
+                Справа снизу
+              </option>
+
+              <option value="bottom">
+                Снизу
+              </option>
             </select>
           </label>
 
