@@ -204,8 +204,13 @@ export const AppContent = ({
   });
 
   const dataPageId = pageId ?? undefined;
-  const storyContentKey = pageId === null ? 'start' : `page:${pageId}`;
-  const storyContentChildren = pageId === null ? children : selectedPage?.content;
+  let storyContentKey = 'start';
+  let storyContentChildren = children;
+
+  if (pageId !== null) {
+    storyContentKey = `page:${pageId}`;
+    storyContentChildren = selectedPage?.content;
+  }
 
   const story = (
     <StoryRoot
@@ -228,15 +233,20 @@ export const AppContent = ({
     </StoryRoot>
   );
 
+  let surface = story;
+
+  if (!application) {
+    surface = (
+      <BookApplicationSurface>
+        {story}
+      </BookApplicationSurface>
+    );
+  }
+
   return (
     <>
       <div className={appWrapperClassNames}>
-        {application ? story : (
-          <BookApplicationSurface>
-            {story}
-          </BookApplicationSurface>
-        )}
-
+        {surface}
         {editorTools}
       </div>
 

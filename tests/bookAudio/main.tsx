@@ -22,6 +22,12 @@ const tone = '/tests/audioLifecycle/tone.wav';
 const pageSound = (number: number): AudioEffect<number> => {
   const id = `sound-${number}`;
 
+  let relativeVolume = 0;
+
+  if (number === 1) {
+    relativeVolume = 100;
+  }
+
   return {
     id,
     src: tone,
@@ -29,7 +35,7 @@ const pageSound = (number: number): AudioEffect<number> => {
     autoPlay: 'onRangeEnter',
     loop: true,
     fadeOut: true,
-    relativeVolume: number === 1 ? 100 : 0,
+    relativeVolume,
 
   };
 };

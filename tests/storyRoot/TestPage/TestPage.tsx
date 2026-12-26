@@ -9,7 +9,11 @@ type TestPageProps = {
 
 export const TestPage = ({ name }: TestPageProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const height = isExpanded ? 2400 : 1600;
+  let height = 1600;
+
+  if (isExpanded) {
+    height = 2400;
+  }
   const handleExpand = () => setIsExpanded(true);
 
   useBackground({

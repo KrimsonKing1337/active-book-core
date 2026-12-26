@@ -189,7 +189,11 @@ describe('book hardware declarations', () => {
     act(present);
     await advance(10);
 
-    const firstStarts = autoPlay === 'never' ? 0 : 1;
+    let firstStarts = 1;
+
+    if (autoPlay === 'never') {
+      firstStarts = 0;
+    }
 
     expect(vibrate).toHaveBeenCalledTimes(firstStarts);
     expect(setEnabled).toHaveBeenCalledTimes(firstStarts);

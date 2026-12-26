@@ -76,9 +76,18 @@ export const AdvancingDarkness = (props: VisualRendererProps) => {
     };
   });
   const split = stringParam(props.params, { name: 'composition', fallback: 'single' }) === 'multiple';
+  const underStoryHost = application?.hosts.underStory;
+  let frameHost;
+
+  if (split) {
+    frameHost = hosts.narrativeFrame;
+  } else {
+    frameHost = hosts.storyViewportFrame;
+  }
+
   const targets = [
-    application?.hosts.underStory,
-    split ? hosts.narrativeFrame : hosts.storyViewportFrame,
+    underStoryHost,
+    frameHost,
     hosts.toolbarFrame,
     hosts.narrativeViewport,
   ];
@@ -90,23 +99,39 @@ export const AdvancingDarkness = (props: VisualRendererProps) => {
       return null;
     }
 
-    const phaseStyle: CSSProperties = {
-      color: stringParam(props.params, { name: 'color', fallback: '#03050b' }),
-      opacity: numberParam(props.params, { name: 'opacity', fallback: 1 }),
-      maskImage: index === 1 ? getFrameMaskImage([
+    const color = stringParam(props.params, { name: 'color', fallback: '#03050b' });
+    const opacity = numberParam(props.params, { name: 'opacity', fallback: 1 });
+    let maskImage;
+    let maskComposite: CSSProperties['maskComposite'];
+
+    if (index === 1) {
+      maskImage = getFrameMaskImage([
         'top',
         'right',
         'bottom',
         'left',
-      ]) : undefined,
-      maskComposite: index === 1 ? 'add' : undefined,
+      ]);
+      maskComposite = 'add';
+    }
+
+    const phaseStyle: CSSProperties = {
+      color,
+      opacity,
+      maskImage,
+      maskComposite,
     };
+
+    let demoEffectId = undefined;
+
+    if (index === 0) {
+      demoEffectId = props.id;
+    }
 
     return createPortal(
       <div
         className={styles.Phase}
         style={phaseStyle}
-        data-demo-effect={index === 0 ? props.id : undefined}
+        data-demo-effect={demoEffectId}
         data-darkness-phase={nameCur}
         data-token={token}
         data-run-status={status}

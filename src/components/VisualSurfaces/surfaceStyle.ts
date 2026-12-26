@@ -39,16 +39,36 @@ export const localPlacementStyle = (placement: VisualPlacement): CSSProperties =
   const [x, y] = anchors[anchor ?? 'top-left'];
   const [originX, originY] = anchors[origin ?? anchor ?? 'top-left'];
 
+  let offsetX = '0px';
+  let offsetY = '0px';
+  let width = '100%';
+  let height = '100%';
+  let rotation;
+
+  if (offset) {
+    offsetX = length(offset.x);
+    offsetY = length(offset.y);
+  }
+
+  if (size) {
+    width = length(size.width);
+    height = length(size.height);
+  }
+
+  if (rotate !== undefined) {
+    rotation = `${rotate}deg`;
+  }
+
   return {
     inset: 'auto',
-    left: `calc(${x}% + ${offset ? length(offset.x) : '0px'})`,
-    top: `calc(${y}% + ${offset ? length(offset.y) : '0px'})`,
-    width: size ? length(size.width) : '100%',
-    height: size ? length(size.height) : '100%',
+    left: `calc(${x}% + ${offsetX})`,
+    top: `calc(${y}% + ${offsetY})`,
+    width,
+    height,
     translate: `${-originX}% ${-originY}%`,
     transformOrigin: `${originX}% ${originY}%`,
     scale,
-    rotate: rotate === undefined ? undefined : `${rotate}deg`,
+    rotate: rotation,
   };
 };
 

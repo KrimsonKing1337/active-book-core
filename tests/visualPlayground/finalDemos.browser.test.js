@@ -135,7 +135,11 @@ test(
     const nodes = await page.locator('[data-demo-effect^="toolbar-"]').elementHandles();
     assert.equal(nodes.length, 2);
     for (const region of ['toolbar', 'toolbarFrame']) {
-      const id = region === 'toolbar' ? 'toolbar-content' : 'toolbar-frame';
+      let id = 'toolbar-frame';
+
+      if (region === 'toolbar') {
+        id = 'toolbar-content';
+      }
       assert.deepEqual(
         await page.locator(`[data-visual-content="${id}"]`).boundingBox(),
         await page.locator(`[data-story-region="${region}"]`).boundingBox(),

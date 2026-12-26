@@ -134,7 +134,11 @@ export const Page0 = ({
       return;
     }
 
-    const pageToGo = lastPage > 0 ? lastPage : 1;
+    let pageToGo = 1;
+
+    if (lastPage > 0) {
+      pageToGo = lastPage;
+    }
 
     goToPage(pageToGo);
   };
@@ -165,7 +169,11 @@ export const Page0 = ({
     go();
   };
 
-  const actionLabel = lastPage > 0 ? 'Продолжить читать' : 'Начать читать';
+  let actionLabel = 'Начать читать';
+
+  if (lastPage > 0) {
+    actionLabel = 'Продолжить читать';
+  }
 
   const handleStartKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'Enter' && e.repeat) {

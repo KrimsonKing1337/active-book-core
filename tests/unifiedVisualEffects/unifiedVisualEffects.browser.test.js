@@ -16,7 +16,13 @@ const navigate = async (page, number) => {
 
 test('real Background and Frame renderers use the book session in Chromium', async (context) => {
   const { browser, origin } = await openBrowserFixture(context);
-  for (const mode of process.env.CAPTURE_VISUAL_BASELINE === '1' ? [] : ['reader', 'editor']) {
+  let modes = ['reader', 'editor'];
+
+  if (process.env.CAPTURE_VISUAL_BASELINE === '1') {
+    modes = [];
+  }
+
+  for (const mode of modes) {
     await context.test(`page/range continuity and resources (${mode})`, async () => {
       const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
       const errors = [];
@@ -83,7 +89,13 @@ test('real Background and Frame renderers use the book session in Chromium', asy
       ]) {
         await page.evaluate((id) => window.setSelectedRealVisualEffect(id), selectedId);
         await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-        assert.equal(await page.locator('[data-visual-selection]').count(), mode === 'editor' && selectedId ? 1 : 0);
+        let expectedSelectionCount = 0;
+
+        if (mode === 'editor' && selectedId) {
+          expectedSelectionCount = 1;
+        }
+
+        assert.equal(await page.locator('[data-visual-selection]').count(), expectedSelectionCount);
         assert.equal(await page.getByTestId('range-frame-state').getAttribute('data-instance'), firstToken);
         assert.equal(await page.evaluate(() => window.realVisualMetrics.mounts), mountsAtStart);
         assert(await effect(page, 'range-pulse').evaluate((element) => {

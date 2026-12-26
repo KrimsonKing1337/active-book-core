@@ -34,6 +34,12 @@ export const Smoke = (props: VisualRendererProps) => {
     opacity: numberParam(props.params, { name: 'opacity', fallback: 1 }),
   };
 
+  let playState = 'paused';
+
+  if (playing) {
+    playState = 'running';
+  }
+
   return (
     <div
       className={styles.Smoke}
@@ -43,13 +49,19 @@ export const Smoke = (props: VisualRendererProps) => {
     >
       <div ref={cloudRef} className={styles.Cloud}>
         {particles.map((particleCur) => {
+          let driftDirection = 1;
+
+          if (particleCur % 2 === 0) {
+            driftDirection = -1;
+          }
+
           const particleStyle = {
             left: `${12 + (particleCur * 37) % 77}%`,
-            '--drift': `${(particleCur % 2 === 0 ? -1 : 1) * (90 + particleCur * 7)}px`,
+            '--drift': `${driftDirection * (90 + particleCur * 7)}px`,
             '--rise': `${250 + particleCur * 19}px`,
             animationDuration: `${duration * (0.7 + (particleCur % 5) * 0.15)}ms`,
             animationDelay: `${-particleCur * duration / count}ms`,
-            animationPlayState: playing ? 'running' : 'paused',
+            animationPlayState: playState,
           } as CSSProperties;
 
           return <i key={particleCur} className={styles.Puff} style={particleStyle} />;

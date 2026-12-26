@@ -46,8 +46,16 @@ export const Controls = ({
     'advancing',
     'toolbar',
   ].includes(settings.demo);
-  const fixedRegion = settings.demo === 'toolbar' ? 'toolbarFrame' : 'application';
-  const durationLabel = isComposed && settings.demo !== 'single' ? 'Длительность этапа, мс' : 'Длительность, мс';
+  let fixedRegion: 'toolbarFrame' | 'application' = 'application';
+
+  if (settings.demo === 'toolbar') {
+    fixedRegion = 'toolbarFrame';
+  }
+  let durationLabel = 'Длительность, мс';
+
+  if (isComposed && settings.demo !== 'single') {
+    durationLabel = 'Длительность этапа, мс';
+  }
   const sliders: readonly [keyof Settings, string, number, number, number][] = [
     [
       'duration',
@@ -126,6 +134,40 @@ export const Controls = ({
     return name !== 'intensity' || !isComposed;
   });
 
+  let selectedRegion: Settings['region'] = fixedRegion;
+
+  if (!isBall && !hasFixedRegions) {
+    selectedRegion = settings.region;
+  }
+
+  let transport;
+
+  if (settings.demo === 'ball') {
+    transport = (
+      <p>Автоматический диапазон: 1 → 2 → 4 сохраняет шарик; 3 выключает его, 1 создаёт новый.</p>
+    );
+  } else {
+    transport = (
+      <div className={styles.Transport}>
+        <button type="button" data-testid="play" onClick={onPlay}>
+          ▶ Воспроизвести
+        </button>
+
+        <button type="button" onClick={onPause}>
+          Пауза
+        </button>
+
+        <button type="button" onClick={onResume}>
+          Продолжить
+        </button>
+
+        <button type="button" onClick={onStop}>
+          Стоп / сброс
+        </button>
+      </div>
+    );
+  }
+
   return (
     <aside className={styles.Controls} data-editor-tools>
       <div className={styles.Title}>
@@ -153,27 +195,7 @@ export const Controls = ({
         })}
       </div>
 
-      {settings.demo === 'ball' ? (
-        <p>Автоматический диапазон: 1 → 2 → 4 сохраняет шарик; 3 выключает его, 1 создаёт новый.</p>
-      ) : (
-        <div className={styles.Transport}>
-          <button type="button" data-testid="play" onClick={onPlay}>
-            ▶ Воспроизвести
-          </button>
-
-          <button type="button" onClick={onPause}>
-            Пауза
-          </button>
-
-          <button type="button" onClick={onResume}>
-            Продолжить
-          </button>
-
-          <button type="button" onClick={onStop}>
-            Стоп / сброс
-          </button>
-        </div>
-      )}
+      {transport}
 
       {!isBall && (
         <>
@@ -189,7 +211,7 @@ export const Controls = ({
           <label>
             Область действия
             <select
-              value={hasFixedRegions ? fixedRegion : settings.region}
+              value={selectedRegion}
               disabled={hasFixedRegions}
               onChange={(e) => onChange({ region: e.target.value as Settings['region'] })}
             >

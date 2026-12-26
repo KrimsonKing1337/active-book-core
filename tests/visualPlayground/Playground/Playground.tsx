@@ -40,10 +40,16 @@ const demoColors: Partial<Record<Settings['demo'], string>> = {
 };
 
 const getDemoDefaults = (demo: Settings['demo']): Pick<Settings, 'color' | 'region' | 'composition'> => {
+  let region: Settings['region'] = 'application';
+
+  if (demo === 'frame') {
+    region = 'storyViewportFrame';
+  }
+
   return {
     color: demoColors[demo] ?? '#11131f',
     composition: 'single',
-    region: demo === 'frame' ? 'storyViewportFrame' : 'application',
+    region,
   };
 };
 
@@ -131,7 +137,11 @@ export const Playground = () => {
     }
 
     setSettings((previous) => {
-      const defaults = patch.demo ? getDemoDefaults(patch.demo) : {};
+      let defaults: Partial<Settings> = {};
+
+      if (patch.demo) {
+        defaults = getDemoDefaults(patch.demo);
+      }
 
       return {
         ...previous,
@@ -228,8 +238,14 @@ export const Playground = () => {
     height: `${settings.storySize}%`,
   } as CSSProperties;
 
+  let mode: 'reader' | 'editor' = 'editor';
+
+  if (new URLSearchParams(location.search).get('mode') === 'reader') {
+    mode = 'reader';
+  }
+
   return (
-    <AppModeContext value={new URLSearchParams(location.search).get('mode') === 'reader' ? 'reader' : 'editor'}>
+    <AppModeContext value={mode}>
       <StoreProvider>
         <div className={styles.Lab}>
           <header className={styles.Header}>

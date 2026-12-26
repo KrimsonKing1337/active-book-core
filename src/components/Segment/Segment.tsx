@@ -73,7 +73,7 @@ export const Segment = ({
   ]);
 
   useEffect(() => {
-    const uuid = defaultId ? defaultId : nanoid();
+    const uuid = defaultId || nanoid();
 
     setId(uuid);
 

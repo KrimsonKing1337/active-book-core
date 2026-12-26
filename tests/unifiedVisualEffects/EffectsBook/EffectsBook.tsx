@@ -32,71 +32,78 @@ const ranges = [
     to: 4,
   },
 ];
-const declarations = compatibility ? [] : [
-  {
-    id: 'range-background',
-    type: 'background',
-    range: ranges,
-    options: {
-      kind: 'component' as const,
-    },
-  },
-  {
-    id: 'range-image',
-    type: 'background',
-    range: ranges,
-    options: {
-      kind: 'image' as const,
-      image: {
-        id: 'range-picture',
-        src: '/tests/unifiedVisualEffects/range-pattern.svg',
+const createDeclarations = () => {
+  if (compatibility) {
+    return [];
+  }
+
+  return [
+    {
+      id: 'range-background',
+      type: 'background',
+      range: ranges,
+      options: {
+        kind: 'component' as const,
       },
     },
-  },
-  {
-    id: 'range-video',
-    type: 'background',
-    range: ranges,
-    options: {
-      kind: 'video' as const,
-      autoPlay: 'onRangeEnter' as const,
-      video: {
-        id: 'range-movie',
-        src: '/tests/unifiedVisualEffects/movie.webm',
-      },
-    },
-  },
-  {
-    id: 'range-frame',
-    type: 'frame',
-    range: ranges,
-    options: {
-      kind: 'component' as const,
-    },
-  },
-  ...([
-    'pulse',
-    'police',
-    'caramel',
-  ] as const).map((preset) => ({
-    id: `range-${preset}`,
-    type: 'frame' as const,
-    range: ranges,
-    options: {
-      kind: 'shadow' as const,
-      autoPlay: 'onRangeEnter' as const,
-      shadow: {
-        id: preset,
-        sides: ['left', 'right'] as ('left' | 'right')[],
-        thickness: 60,
-        animation: {
-          preset,
-          duration: 2000,
+    {
+      id: 'range-image',
+      type: 'background',
+      range: ranges,
+      options: {
+        kind: 'image' as const,
+        image: {
+          id: 'range-picture',
+          src: '/tests/unifiedVisualEffects/range-pattern.svg',
         },
       },
     },
-  })),
-];
+    {
+      id: 'range-video',
+      type: 'background',
+      range: ranges,
+      options: {
+        kind: 'video' as const,
+        autoPlay: 'onRangeEnter' as const,
+        video: {
+          id: 'range-movie',
+          src: '/tests/unifiedVisualEffects/movie.webm',
+        },
+      },
+    },
+    {
+      id: 'range-frame',
+      type: 'frame',
+      range: ranges,
+      options: {
+        kind: 'component' as const,
+      },
+    },
+    ...([
+      'pulse',
+      'police',
+      'caramel',
+    ] as const).map((preset) => ({
+      id: `range-${preset}`,
+      type: 'frame' as const,
+      range: ranges,
+      options: {
+        kind: 'shadow' as const,
+        autoPlay: 'onRangeEnter' as const,
+        shadow: {
+          id: preset,
+          sides: ['left', 'right'] as ('left' | 'right')[],
+          thickness: 60,
+          animation: {
+            preset,
+            duration: 2000,
+          },
+        },
+      },
+    })),
+  ];
+};
+const declarations = createDeclarations();
 
 const useStaticPlayback = (ref: VisualRendererProps['ref']) => {
   useImperativeHandle(ref, () => ({
@@ -164,8 +171,14 @@ export const EffectsBook = () => {
     </>
   );
 
+  let mode: 'editor' | 'reader' = 'reader';
+
+  if (query.get('mode') === 'editor') {
+    mode = 'editor';
+  }
+
   return (
-    <AppModeContext value={query.get('mode') === 'editor' ? 'editor' : 'reader'}>
+    <AppModeContext value={mode}>
       <AppWrapper
         ref={bookRef}
         config={{

@@ -33,7 +33,11 @@ export const BackgroundRenderer = ({
     style = {},
   } = options;
 
-  const wrapperStyle: CSSProperties = kind === 'background' || kind === 'component' ? { ...style } : {};
+  let wrapperStyle: CSSProperties = {};
+
+  if (kind === 'background' || kind === 'component') {
+    wrapperStyle = { ...style };
+  }
 
   delete wrapperStyle.zIndex;
 

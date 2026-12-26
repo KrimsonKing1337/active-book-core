@@ -22,7 +22,11 @@ const config: Config = {
   defaultTheme: 'dark',
 };
 const query = new URLSearchParams(window.location.search);
-const mode: AppMode = query.get('mode') === 'editor' ? 'editor' : 'reader';
+let mode: AppMode = 'reader';
+
+if (query.get('mode') === 'editor') {
+  mode = 'editor';
+}
 
 export const LifecycleBook = () => {
   const bookRef = useRef<HTMLDivElement>(null);

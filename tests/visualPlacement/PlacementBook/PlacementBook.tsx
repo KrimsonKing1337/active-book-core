@@ -57,8 +57,14 @@ export const PlacementBook = () => {
     </>
   );
 
+  let mode: 'editor' | 'reader' = 'editor';
+
+  if (new URLSearchParams(location.search).get('mode') === 'reader') {
+    mode = 'reader';
+  }
+
   return (
-    <AppModeContext value={new URLSearchParams(location.search).get('mode') === 'reader' ? 'reader' : 'editor'}>
+    <AppModeContext value={mode}>
       <StoreProvider>
         <AppWrapper
           ref={bookRef}

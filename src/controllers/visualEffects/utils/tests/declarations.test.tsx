@@ -312,9 +312,21 @@ test.each(['background', 'frame'] as const)('%s fills the whole story viewport b
     },
   });
 
-  expect(registration.effect.placement.region).toBe(type === 'frame' ? 'storyViewportFrame' : 'storyViewport');
+  let expectedRegion = 'storyViewport';
+
+  if (type === 'frame') {
+    expectedRegion = 'storyViewportFrame';
+  }
+
+  expect(registration.effect.placement.region).toBe(expectedRegion);
   expect(registration.effect.visibility).toEqual({});
-  expect(registration.effect.depth.plane).toBe(type === 'background' ? 'background' : 'belowNarrative');
+  let expectedPlane = 'belowNarrative';
+
+  if (type === 'background') {
+    expectedPlane = 'background';
+  }
+
+  expect(registration.effect.depth.plane).toBe(expectedPlane);
 });
 
 test('a masked frame uses its real viewport frame host and native side masks', () => {

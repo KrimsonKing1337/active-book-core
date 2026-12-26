@@ -12,7 +12,13 @@ const open = async (context, editor = false) => {
       messages.push(message.text());
     }
   });
-  await page.goto(`${origin}/tests/visualPlayback/${editor ? '?editor' : ''}`);
+  let search = '';
+
+  if (editor) {
+    search = '?editor';
+  }
+
+  await page.goto(`${origin}/tests/visualPlayback/${search}`);
   await page.waitForFunction(() => window.visualPlayback?.main().visit?.pageId === 'first');
 
   return { page, messages };

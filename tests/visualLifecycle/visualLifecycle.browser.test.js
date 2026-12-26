@@ -68,7 +68,13 @@ test('registered visual lifecycle in Chromium', async (context) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     try {
-      await page.goto(`${origin}/tests/visualLifecycle/?mode=${mode}${strict ? '&strict' : ''}`);
+      let strictSearchParam = '';
+
+      if (strict) {
+        strictSearchParam = '&strict';
+      }
+
+      await page.goto(`${origin}/tests/visualLifecycle/?mode=${mode}${strictSearchParam}`);
       await page.waitForFunction(() => window.visualLifecycle?.ready);
       await run(page);
       assert.deepEqual(errors, []);

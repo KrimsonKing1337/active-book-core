@@ -9,8 +9,13 @@ type FrameControlsProps = {
 
 export const FrameControls = ({ settings, onChange }: FrameControlsProps) => {
   const hasFrameArtwork = settings.demo === 'frame';
-  const title = hasFrameArtwork ? 'Размещение рамки' : 'Слой содержимого Toolbar';
-  const planeLabel = hasFrameArtwork ? 'Плоскость рамки' : 'Плоскость содержимого';
+  let title = 'Слой содержимого Toolbar';
+  let planeLabel = 'Плоскость содержимого';
+
+  if (hasFrameArtwork) {
+    title = 'Размещение рамки';
+    planeLabel = 'Плоскость рамки';
+  }
 
   return (
     <fieldset className={styles.FrameControls}>

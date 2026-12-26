@@ -48,7 +48,11 @@ export const Toggle = ({
     [styles.isWithoutBorder]: withoutBorder,
   });
 
-  const trueIsActive = isActive === undefined ? uncontrolledIsActive : isActive;
+  let trueIsActive = isActive;
+
+  if (isActive === undefined) {
+    trueIsActive = uncontrolledIsActive;
+  }
 
   const itemOnClassNames = classNames({
     [styles.Item]: true,

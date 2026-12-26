@@ -81,12 +81,6 @@ const violations = [
     severity: 2,
   },
   {
-    name: 'unneeded boolean ternary',
-    code: 'const value = ready ? true : false;\n',
-    ruleId: 'no-unneeded-ternary',
-    severity: 2,
-  },
-  {
     name: 'explicit any warning',
     code: 'const value: any = input;\n',
     ruleId: '@typescript-eslint/no-explicit-any',
@@ -136,18 +130,17 @@ function Component({ ready }) {
   assert(focused.some((message) => message.ruleId === 'jest/no-focused-tests' && message.severity === 2));
 });
 
-test('accepts short value choices, nullish fallbacks and intentional truthy defaults', async () => {
+test('accepts nullish fallbacks, optional chaining and conditional types', async () => {
   const snippets = [
-    'const value = ready ? \'yes\' : \'no\';\n',
-    'const value = current ? current : fallback;\n',
-    'const value = preview.hidden ?? item?.hidden ?? false;\n',
-    'const value = item?.width ?? 0;\n',
+    'export const value = preview.hidden ?? item?.hidden ?? false;\n',
+    'export const width = item?.width ?? 0;\n',
+    'export type Unwrap<T> = T extends Promise<infer U> ? U : T;\n',
   ];
 
   for (const snippetCur of snippets) {
     const messages = await lintMessages(snippetCur);
 
-    assert(!messages.some((message) => message.ruleId === 'no-unneeded-ternary'), JSON.stringify(messages));
+    assert.deepEqual(messages, [], snippetCur);
   }
 });
 

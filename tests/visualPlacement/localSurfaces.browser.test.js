@@ -11,14 +11,22 @@ import {
 const px = (value) => ({ value, unit: 'px' });
 const percent = (value) => ({ value, unit: '%' });
 const fill = (region) => ({ region });
-const item = (region, extra = {}) => ({
-  id: 'local',
-  background: '#ff0000',
-  placement: fill(region),
-  visibility: region === 'storyViewportFrame' ? { sides: ['left', 'right'] } : {},
-  depth: { plane: 'aboveNarrative', order: 0 },
-  ...extra,
-});
+const item = (region, extra = {}) => {
+  let visibility = {};
+
+  if (region === 'storyViewportFrame') {
+    visibility = { sides: ['left', 'right'] };
+  }
+
+  return {
+    id: 'local',
+    background: '#ff0000',
+    placement: fill(region),
+    visibility,
+    depth: { plane: 'aboveNarrative', order: 0 },
+    ...extra,
+  };
+};
 const regionBox = (page, region) => page.locator(`[data-story-region="${region}"]`).boundingBox();
 const surface = (page) => page.locator('[data-visual-content="local"]');
 

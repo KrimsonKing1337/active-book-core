@@ -53,6 +53,12 @@ export const ContinuousBall = ({ id, ref }: VisualRendererProps) => {
 
     setMount(count);
 
+    let direction: 'alternate' | 'alternate-reverse' = 'alternate';
+
+    if (isPageOnly) {
+      direction = 'alternate-reverse';
+    }
+
     const animation = node.animate([
       {
         left: '10%',
@@ -83,7 +89,7 @@ export const ContinuousBall = ({ id, ref }: VisualRendererProps) => {
       duration: 20000,
       iterations: Infinity,
       easing: 'ease-in-out',
-      direction: isPageOnly ? 'alternate-reverse' : 'alternate',
+      direction,
     });
 
     animationRef.current = animation;
@@ -98,6 +104,12 @@ export const ContinuousBall = ({ id, ref }: VisualRendererProps) => {
     return null;
   }
 
+  let diagnosticLabel = 'Range 1–2, 4';
+
+  if (isPageOnly) {
+    diagnosticLabel = 'Page 1';
+  }
+
   return createPortal(
     <div className={styles.Host} data-local-effect-host={id}>
       <div
@@ -109,7 +121,7 @@ export const ContinuousBall = ({ id, ref }: VisualRendererProps) => {
       />
 
       <output className={styles.Diagnostics} data-ball-diagnostics={id} data-mount={mount}>
-        {isPageOnly ? 'Page 1' : 'Range 1–2, 4'} · {token} · mount {mount} · page {page} · running
+        {diagnosticLabel} · {token} · mount {mount} · page {page} · running
       </output>
     </div>,
     target,

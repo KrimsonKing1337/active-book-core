@@ -52,8 +52,16 @@ export const createBuiltinRegistration = ({
 
     placement = fillRegion('storyViewportFrame');
 
-    definitionId = frame.layer === 'overlay' ? FEEDBACK_DEFINITION : FRAME_DEFINITION;
-    plane = frame.layer === 'above' ? 'aboveNarrative' : 'belowNarrative';
+    definitionId = FRAME_DEFINITION;
+    plane = 'belowNarrative';
+
+    if (frame.layer === 'overlay') {
+      definitionId = FEEDBACK_DEFINITION;
+    }
+
+    if (frame.layer === 'above') {
+      plane = 'aboveNarrative';
+    }
 
     if (frame.kind === 'component' && frame.frameMask?.enabled) {
       visibility = {

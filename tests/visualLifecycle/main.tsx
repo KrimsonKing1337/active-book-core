@@ -21,4 +21,10 @@ const strictBook = (
   </StrictMode>
 );
 
-createRoot(root).render(isStrict ? strictBook : book);
+let renderedBook = book;
+
+if (isStrict) {
+  renderedBook = strictBook;
+}
+
+createRoot(root).render(renderedBook);

@@ -75,8 +75,13 @@ export const addKeyboardControl = (goPrevPage: Fn, goNextPage: Fn) => {
       return;
     }
 
-    const behavior = repeat ? 'auto' : 'smooth';
-    const scrollSpeed = repeat ? 20 : 75;
+    let behavior: ScrollBehavior = 'smooth';
+    let scrollSpeed = 75;
+
+    if (repeat) {
+      behavior = 'auto';
+      scrollSpeed = 20;
+    }
 
     if (code === 'KeyW') {
       scrollUp({

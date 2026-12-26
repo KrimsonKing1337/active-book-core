@@ -83,7 +83,13 @@ const DotLottiePlayer = ({
     };
   }, [dotLottie]);
 
-  usePageResource(src || data ? prepare : null);
+  let prepareResource = null;
+
+  if (src || data) {
+    prepareResource = prepare;
+  }
+
+  usePageResource(prepareResource);
 
   useEffect(() => {
     if (!dotLottie || !eventListeners) {
@@ -158,11 +164,17 @@ const DotLottiePlayer = ({
     return cleanup;
   };
 
+  let activeStateMachineId = undefined;
+
+  if (enabled) {
+    activeStateMachineId = stateMachineId;
+  }
+
   return (
     <DotLottieReactOriginal
       {...etc}
       autoplay={false}
-      stateMachineId={enabled ? stateMachineId : undefined}
+      stateMachineId={activeStateMachineId}
       src={src}
       data={data}
       dotLottieRefCallback={attach}

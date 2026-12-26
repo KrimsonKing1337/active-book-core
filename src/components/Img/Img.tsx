@@ -27,7 +27,11 @@ export const Img = ({
   const bookSession = useContext(BookPresentationContext);
 
   // The reader waits for these images even when their slide is inactive.
-  const loadingMode = bookSession ? 'eager' : loading;
+  let loadingMode = loading;
+
+  if (bookSession) {
+    loadingMode = 'eager';
+  }
 
   useMediaReadiness(ref, src);
 

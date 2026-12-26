@@ -176,11 +176,19 @@ test('Toolbar has natural wrapping height and local planes preserve reader contr
   ]) {
     await setSurfaces(page, [effect('toolbar', { plane })]);
     const sample = await pixels(page);
-    assert.deepEqual(sample(buttonBox.x + 1, buttonBox.y + 1), plane === 'aboveStoryControls' ? [
+    const red = [
       255,
       0,
       0,
-    ] : baseline, plane);
+    ];
+
+    let expectedColor = baseline;
+
+    if (plane === 'aboveStoryControls') {
+      expectedColor = red;
+    }
+
+    assert.deepEqual(sample(buttonBox.x + 1, buttonBox.y + 1), expectedColor, plane);
   }
   await button.click();
   await page.getByText('Закладки', { exact: true }).first().waitFor();
@@ -265,8 +273,20 @@ test(
           left: (distance) => [region.x + distance, middleY],
         };
         for (const side of sides) {
-          const percentage = 'value' in frameWidth ? frameWidth.value : frameWidth[side].value;
-          const axisLength = side === 'top' || side === 'bottom' ? region.height : region.width;
+          let percentage;
+
+          if ('value' in frameWidth) {
+            percentage = frameWidth.value;
+          } else {
+            percentage = frameWidth[side].value;
+          }
+          let axisLength;
+
+          if (side === 'top' || side === 'bottom') {
+            axisLength = region.height;
+          } else {
+            axisLength = region.width;
+          }
           const thickness = axisLength * percentage / 100;
           assert(isRed(...axes[side](thickness / 2)), `${side}: inside ${percentage}% band`);
           assert(!isRed(...axes[side](thickness + 3)), `${side}: outside ${percentage}% band`);

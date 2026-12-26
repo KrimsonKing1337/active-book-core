@@ -18,10 +18,26 @@ const config: Config = {
 
 const audio = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 const query = new URLSearchParams(window.location.search);
-const mode: AppMode = query.get('mode') === 'editor' ? 'editor' : 'reader';
+let mode: AppMode = 'reader';
+
+if (query.get('mode') === 'editor') {
+  mode = 'editor';
+}
 
 export const TestBook = () => {
   const [pages, setPages] = useState(config.pages);
+  const storyPages = Array.from({ length: pages }, (_, index) => {
+    let content = null;
+
+    if (index === 0) {
+      content = <TestPage name="one" />;
+    } else if (index === 1) {
+      content = <TestPage name="two" />;
+    }
+
+    return { id: `page-${index + 1}`, content };
+  });
+
   const currentConfig = { ...config, pages };
   const bookRef = useRef<HTMLDivElement>(null);
 
@@ -49,10 +65,7 @@ export const TestBook = () => {
         <AppWrapper
           ref={bookRef}
           config={currentConfig}
-          storyPages={Array.from({ length: pages }, (_, index) => ({
-            id: `page-${index + 1}`,
-            content: index < 2 ? <TestPage name={index === 0 ? 'one' : 'two'} /> : null,
-          }))}
+          storyPages={storyPages}
           tableOfContents={[]}
           editorTools={tools}
         >

@@ -73,8 +73,13 @@ export const readRegions = (page) => page.evaluate(() => {
     'toolbar',
     'toolbarFrame',
   ]) {
-    const element = name === 'application' ? document.querySelector('[data-book-application]')
-      : document.querySelector(`[data-story-region="${name}"]`);
+    let element;
+
+    if (name === 'application') {
+      element = document.querySelector('[data-book-application]');
+    } else {
+      element = document.querySelector(`[data-story-region="${name}"]`);
+    }
     let bounds = null;
 
     if (element?.getClientRects().length) {

@@ -44,9 +44,25 @@ export const CounterRenderer = ({
   const [ticks, setTicks] = useState(0);
   const [isPlaying, setIsPlaying] = useState(params.autoPlay !== false);
   const playingRef = useRef(isPlaying);
-  const [loadDelay] = useState(() => typeof params.loadDelay === 'number' ? params.loadDelay : 50);
-  const step = typeof params.step === 'number' ? params.step : 1;
-  const label = typeof params.label === 'string' ? params.label : '';
+  const [loadDelay] = useState(() => {
+    const requestedDelay = params.loadDelay;
+
+    if (typeof requestedDelay === 'number') {
+      return requestedDelay;
+    }
+
+    return 50;
+  });
+  let step = 1;
+
+  if (typeof params.step === 'number') {
+    step = params.step;
+  }
+  let label = '';
+
+  if (typeof params.label === 'string') {
+    label = params.label;
+  }
 
   useLayoutEffect(() => {
     const metric = getMetrics(id);
@@ -84,7 +100,13 @@ export const CounterRenderer = ({
     metric.activeTimers += 1;
     const timer = setInterval(() => {
       // A queued interval can run before React commits the stop and its passive cleanup.
-      setTicks((previous) => playingRef.current ? previous + step : previous);
+      setTicks((previous) => {
+        if (playingRef.current) {
+          return previous + step;
+        }
+
+        return previous;
+      });
     }, 25);
 
     return () => {

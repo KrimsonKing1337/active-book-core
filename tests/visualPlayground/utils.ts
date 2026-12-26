@@ -13,11 +13,19 @@ type StringParameter = {
 export const numberParam = (params: JsonObject, { name, fallback }: NumberParameter) => {
   const value = params[name];
 
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value;
+  }
+
+  return fallback;
 };
 
 export const stringParam = (params: JsonObject, { name, fallback }: StringParameter) => {
   const value = params[name];
 
-  return typeof value === 'string' ? value : fallback;
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  return fallback;
 };

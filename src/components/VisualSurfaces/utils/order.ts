@@ -12,5 +12,9 @@ export const compareVisualSurfaces = (first: VisualSurfaceItem, second: VisualSu
     return 0;
   }
 
-  return first.id < second.id ? -1 : 1;
+  if (first.id < second.id) {
+    return -1;
+  }
+
+  return 1;
 };

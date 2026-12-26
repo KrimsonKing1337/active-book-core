@@ -29,7 +29,11 @@ const definitions = [
 const pages = [{ id: 'first', content: <p>First content</p> }, { id: 'second', content: <MediaPage /> }];
 
 export const MediaBook = () => {
-  const mode = new URLSearchParams(location.search).get('mode') === 'editor' ? 'editor' : 'reader';
+  let mode: 'editor' | 'reader' = 'reader';
+
+  if (new URLSearchParams(location.search).get('mode') === 'editor') {
+    mode = 'editor';
+  }
   const tools = (
     <button data-testid="next" onClick={() => store.dispatch(mainActions.setPage(2))}>
       Next page

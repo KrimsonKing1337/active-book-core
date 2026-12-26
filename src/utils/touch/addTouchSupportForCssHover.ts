@@ -9,8 +9,14 @@ const setTouchMode = (isTouch: boolean) => {
     return;
   }
 
-  const from = isTouch ? ':hover' : `.${selectorInsteadOfHover}`;
-  const to = isTouch ? `.${selectorInsteadOfHover}` : ':hover';
+  const touchSelector = `.${selectorInsteadOfHover}`;
+  let from = touchSelector;
+  let to = ':hover';
+
+  if (isTouch) {
+    from = ':hover';
+    to = touchSelector;
+  }
 
   replaceCssPseudoClassWith(from, to);
 

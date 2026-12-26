@@ -33,7 +33,13 @@ export const Navigation = ({ onNavigate }: NavigationProps) => {
         4,
         3,
       ].map((pageCur) => {
-        const label = pageCur === 3 ? 'Выйти из диапазона' : `Страница ${pageCur}`;
+        let label;
+
+        if (pageCur === 3) {
+          label = 'Выйти из диапазона';
+        } else {
+          label = `Страница ${pageCur}`;
+        }
 
         return (
           <button

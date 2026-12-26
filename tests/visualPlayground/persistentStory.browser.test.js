@@ -7,7 +7,13 @@ const settle = (page) => page.evaluate(() => new Promise((resolve) => {
   requestAnimationFrame(() => requestAnimationFrame(resolve));
 }));
 const go = async (page, number) => {
-  const name = number === 3 ? 'Выйти из диапазона' : `Страница ${number}`;
+  let name;
+
+  if (number === 3) {
+    name = 'Выйти из диапазона';
+  } else {
+    name = `Страница ${number}`;
+  }
   await page.getByRole('button', { name, exact: true }).click();
   await page.locator(`[data-playground-page="${number}"]`).waitFor();
   await settle(page);

@@ -60,8 +60,13 @@ export const Video = ({
 
   // Preload enough data to settle the page resource without starting playback.
   const preparesPage = bookSession !== null && playbackOwner === null;
-  const preloadMode = preparesPage ? 'auto' : preload;
-  const mediaReadinessSource = preparesPage ? src : undefined;
+  let preloadMode = preload;
+  let mediaReadinessSource;
+
+  if (preparesPage) {
+    preloadMode = 'auto';
+    mediaReadinessSource = src;
+  }
 
   useMediaReadiness(ref, mediaReadinessSource);
 

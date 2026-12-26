@@ -16,7 +16,13 @@ export const openVideos = async (context, options = {}) => {
   }
 
   await page.goto(`${origin}/tests/videoPlayback/?${options.search ?? ''}`, { waitUntil: 'domcontentloaded' });
-  await page.getByTestId('page-a').waitFor({ state: options.preparing ? 'attached' : 'visible' });
+  let visibilityState = 'visible';
+
+  if (options.preparing) {
+    visibilityState = 'attached';
+  }
+
+  await page.getByTestId('page-a').waitFor({ state: visibilityState });
 
   return page;
 };

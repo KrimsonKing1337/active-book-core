@@ -48,8 +48,13 @@ const resolveAlias = ({ alias, filePath, outputDirectory }) => {
   }
 
   const suffixStart = aliasPath.search(/[?#]/);
-  const relativeTarget = suffixStart === -1 ? aliasPath : aliasPath.slice(0, suffixStart);
-  const suffix = suffixStart === -1 ? '' : aliasPath.slice(suffixStart);
+  let relativeTarget = aliasPath;
+  let suffix = '';
+
+  if (suffixStart !== -1) {
+    relativeTarget = aliasPath.slice(0, suffixStart);
+    suffix = aliasPath.slice(suffixStart);
+  }
   const targetPath = path.resolve(outputDirectory, relativeTarget);
   const relativeToRoot = path.relative(outputDirectory, targetPath);
 
@@ -69,7 +74,13 @@ const resolveAlias = ({ alias, filePath, outputDirectory }) => {
 
   const relativePath = path.relative(path.dirname(filePath), targetPath);
   const normalizedPath = relativePath.split(path.sep).join('/');
-  const prefixedPath = normalizedPath.startsWith('.') ? normalizedPath : `./${normalizedPath}`;
+  let prefixedPath;
+
+  if (normalizedPath.startsWith('.')) {
+    prefixedPath = normalizedPath;
+  } else {
+    prefixedPath = `./${normalizedPath}`;
+  }
 
   return `${prefixedPath}${suffix}`;
 };
@@ -106,7 +117,11 @@ const skipComment = (content, startIndex) => {
   if (content.startsWith('//', startIndex) && content[startIndex - 1] !== ':') {
     const endIndex = content.indexOf('\n', startIndex + 2);
 
-    return endIndex === -1 ? content.length : endIndex + 1;
+    if (endIndex === -1) {
+      return content.length;
+    }
+
+    return endIndex + 1;
   }
 
   return null;
@@ -141,7 +156,11 @@ const scanUrl = ({ content, startIndex, replacements, filePath, outputDirectory 
   }
 
   const hasQuotes = content[index] === '"' || content[index] === "'";
-  const pathStart = hasQuotes ? index + 1 : index;
+  let pathStart = index;
+
+  if (hasQuotes) {
+    pathStart = index + 1;
+  }
 
   let pathEnd;
 
@@ -337,9 +356,11 @@ export const run = (args = process.argv.slice(2)) => {
   const dryRun = args.includes('--dry-run');
   const directoryArg = args.find((cur) => cur !== '--dry-run');
 
-  const outputDirectory = directoryArg
-    ? path.resolve(process.cwd(), directoryArg)
-    : defaultOutputDirectory;
+  let outputDirectory = defaultOutputDirectory;
+
+  if (directoryArg) {
+    outputDirectory = path.resolve(process.cwd(), directoryArg);
+  }
 
   const sourceDirectory = path.join(repositoryRoot, 'src');
 
@@ -381,8 +402,13 @@ export const run = (args = process.argv.slice(2)) => {
     }
   }
 
-  const actionLabel = dryRun ? 'Dry run' : 'Completed';
-  const changesLabel = dryRun ? 'files to update' : 'files updated';
+  let actionLabel = 'Completed';
+  let changesLabel = 'files updated';
+
+  if (dryRun) {
+    actionLabel = 'Dry run';
+    changesLabel = 'files to update';
+  }
 
   const logMessage = `[scss-alias] ${actionLabel}: ${scssFiles.length} SCSS files scanned; `
     + `${changesLabel}: ${pendingChanges.length}; replacements: ${totalReplacements}`;

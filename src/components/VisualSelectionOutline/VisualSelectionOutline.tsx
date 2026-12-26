@@ -31,7 +31,15 @@ export const VisualSelectionOutline = ({ item }: VisualSelectionOutlineProps) =>
   const [outline, setOutline] = useState<Outline | null>(null);
 
   const region = item?.placement.region;
-  const element = region === 'application' ? application?.element : elements[region ?? 'story'];
+  let regionElement;
+
+  if (region === 'application') {
+    regionElement = application?.element;
+  } else {
+    regionElement = elements[region ?? 'story'];
+  }
+
+  const element = regionElement;
   const root = application?.element ?? elements.story;
   const selectionHost = application?.hosts.selection ?? elements.story;
 

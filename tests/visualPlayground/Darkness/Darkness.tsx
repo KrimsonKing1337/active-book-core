@@ -102,6 +102,12 @@ export const Darkness = (props: VisualRendererProps) => {
     maskImage = 'radial-gradient(ellipse closest-side, transparent var(--lab-edge), black calc(var(--lab-edge) + 1%))';
   }
 
+  let visibility: 'visible' | 'hidden' = 'hidden';
+
+  if (active) {
+    visibility = 'visible';
+  }
+
   const style: CSSProperties = {
     backgroundColor: stringParam(params, { name: 'color', fallback: '#11131f' }),
     opacity: numberParam(params, { name: 'intensity', fallback: 1 }) * numberParam(
@@ -109,7 +115,7 @@ export const Darkness = (props: VisualRendererProps) => {
       { name: 'opacity', fallback: 1 },
     ),
     maskImage,
-    visibility: active ? 'visible' : 'hidden',
+    visibility,
   };
 
   return (

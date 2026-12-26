@@ -130,9 +130,13 @@ export const createEffectRuns = () => {
           return;
         }
 
-        const reached = options.milestone
-          ? current.milestones.includes(options.milestone)
-          : current.status === 'completed';
+        let reached;
+
+        if (options.milestone) {
+          reached = current.milestones.includes(options.milestone);
+        } else {
+          reached = current.status === 'completed';
+        }
 
         if (reached) {
           cleanup();

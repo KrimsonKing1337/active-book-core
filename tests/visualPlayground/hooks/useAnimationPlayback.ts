@@ -90,7 +90,11 @@ export const useAnimationPlayback = (props: VisualRendererProps, build: () => De
         throw error;
       }
 
-      const animations = bundle.animations.length ? bundle.animations : [clock(duration)];
+      let animations = bundle.animations;
+
+      if (animations.length === 0) {
+        animations = [clock(duration)];
+      }
       const boundary = clock(duration * 0.55);
       const activation = {
         animations: [...animations, boundary],

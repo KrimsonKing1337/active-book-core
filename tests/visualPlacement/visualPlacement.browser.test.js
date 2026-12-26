@@ -321,24 +321,38 @@ test('visual placement in Chromium', async (context) => {
       }
       previousToken = currentToken;
       const color = await pixels(page);
-      assert.deepEqual(color(...narrativePoint), plane === 'belowNarrative' ? [
-        0,
-        255,
-        0,
-      ] : [
+      const red = [
         255,
         0,
         0,
-      ], plane);
-      assert.deepEqual(color(...toolbarPoint), plane === 'aboveStoryControls' ? [
-        255,
-        0,
-        0,
-      ] : [
-        0,
+      ];
+      const green = [
         0,
         255,
-      ], plane);
+        0,
+      ];
+
+      const blue = [
+        0,
+        0,
+        255,
+      ];
+
+      let expectedNarrativeColor = red;
+
+      if (plane === 'belowNarrative') {
+        expectedNarrativeColor = green;
+      }
+
+      assert.deepEqual(color(...narrativePoint), expectedNarrativeColor, plane);
+
+      let expectedToolbarColor = blue;
+
+      if (plane === 'aboveStoryControls') {
+        expectedToolbarColor = red;
+      }
+
+      assert.deepEqual(color(...toolbarPoint), expectedToolbarColor, plane);
     }
     await setSurfaces(page, [
       item({

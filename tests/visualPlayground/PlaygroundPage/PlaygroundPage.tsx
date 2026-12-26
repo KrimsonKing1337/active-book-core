@@ -19,6 +19,16 @@ export const PlaygroundPage = ({ page }: {
     'Капли падали с ветвей на папоротник. Влажная тропа вела к лесному дому, где уже зажгли огонь.',
   ];
 
+  const handleNextPage = () => {
+    let nextPage = 1;
+
+    if (page !== 4) {
+      nextPage = page + 1;
+    }
+
+    goToPage(nextPage);
+  };
+
   return (
     <>
       <article className={styles.Article} data-playground-page={page}>
@@ -38,7 +48,7 @@ export const PlaygroundPage = ({ page }: {
           <span />
         </div>
 
-        <button data-testid="content-next" onClick={() => goToPage(page === 4 ? 1 : page + 1)}>
+        <button data-testid="content-next" onClick={handleNextPage}>
           Продолжить историю
         </button>
 

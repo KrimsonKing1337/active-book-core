@@ -32,8 +32,12 @@ export const Spoiler = ({
   const contentRef = useRef<HTMLDivElement>(null);
   const contentId = useId();
 
-  const buttonText = isOpen ? 'Закрыть' : 'Раскрыть';
-  const buttonLabel = label ? label : buttonText;
+  let buttonText = 'Раскрыть';
+
+  if (isOpen) {
+    buttonText = 'Закрыть';
+  }
+  const buttonLabel = label || buttonText;
 
   // const childrenIsText = typeof children === 'string';
 

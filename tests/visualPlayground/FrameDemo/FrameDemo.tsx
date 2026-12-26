@@ -18,12 +18,28 @@ export const FrameDemo = (props: VisualRendererProps) => {
   const color = stringParam(props.params, { name: 'color', fallback: '#70d9c5' });
   const position = stringParam(props.params, { name: 'frameAnchor', fallback: 'top-left' });
   const offsetX = `${numberParam(props.params, { name: 'offsetX', fallback: 0 })}px`;
-  const playState = playing ? 'running' : 'paused';
+  let playState = 'paused';
+
+  if (playing) {
+    playState = 'running';
+  }
+  let framePreset = 'none';
+
+  if (active) {
+    framePreset = stringParam(props.params, { name: 'framePreset', fallback: 'pulse' });
+  }
+
   const animation = {
-    preset: active ? stringParam(props.params, { name: 'framePreset', fallback: 'pulse' }) : 'none',
+    preset: framePreset,
     duration,
     playState,
   };
+  let textPreset = 'none';
+
+  if (active) {
+    textPreset = 'scroll';
+  }
+
   const shadowParams = {
     kind: 'shadow',
     shadow: {
@@ -51,7 +67,7 @@ export const FrameDemo = (props: VisualRendererProps) => {
       offsetX,
       style: { color: '#f5deb1' },
       animation: {
-        preset: active ? 'scroll' : 'none',
+        preset: textPreset,
         duration: duration * 4,
         playState,
       },

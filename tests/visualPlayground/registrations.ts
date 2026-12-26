@@ -46,25 +46,36 @@ const createRegistration = (settings: Settings, {
     framePreset: settings.framePreset,
     offsetX: settings.offsetX,
   };
+  const placement = fillRegion(region);
+  let visibility: VisualEffectRegistration['effect']['visibility'] = {};
+
+  if (['storyViewportFrame', 'toolbarFrame'].includes(region)) {
+    visibility = { sides: [
+      'top',
+      'right',
+      'bottom',
+      'left',
+    ] };
+  }
+
+  let plane: VisualEffectRegistration['effect']['depth']['plane'] = 'aboveStoryControls';
+
+  if ([
+    'lab.edges',
+    'lab.under-curtain',
+    'lab.single',
+  ].includes(definitionId)) {
+    plane = 'background';
+  }
+
   const effect: VisualEffectRegistration['effect'] = {
     id,
     definitionId,
     params,
-    placement: fillRegion(region),
-    visibility: ['storyViewportFrame', 'toolbarFrame'].includes(region)
-      ? { sides: [
-        'top',
-        'right',
-        'bottom',
-        'left',
-      ] } : {},
+    placement,
+    visibility,
     depth: {
-      plane: [
-        'lab.edges',
-        'lab.under-curtain',
-        'lab.single',
-      ].includes(definitionId)
-        ? 'background' : 'aboveStoryControls',
+      plane,
       order: 0,
     },
   };
@@ -162,14 +173,20 @@ const createFrameRegistration = (settings: Settings): VisualEffectRegistration =
   });
   frame.effect.depth.plane = settings.plane;
 
-  frame.effect.visibility = settings.mask ? {
-    sides: [
-      'top',
-      'right',
-      'bottom',
-      'left',
-    ], frameWidth: { value: 45, unit: 'px' },
-  } : {};
+  let visibility: VisualEffectRegistration['effect']['visibility'] = {};
+
+  if (settings.mask) {
+    visibility = {
+      sides: [
+        'top',
+        'right',
+        'bottom',
+        'left',
+      ], frameWidth: { value: 45, unit: 'px' },
+    };
+  }
+
+  frame.effect.visibility = visibility;
 
   return frame;
 };
