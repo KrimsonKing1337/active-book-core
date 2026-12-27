@@ -58,6 +58,7 @@ export const observeMediaReadiness = (
 
   const isVideo = element instanceof HTMLVideoElement;
   const readyEvent = isVideo ? 'loadeddata' : 'load';
+
   const handleReady = () => finish('ready');
   const handleError = () => finish('failed');
 

@@ -8,7 +8,8 @@ import { usePageResource } from './usePageResource';
 /** Prepare a visit's media source while its player or image is not mounted. */
 export const usePageMediaSource = (kind: 'image' | 'video', src: string) => {
   const prepare = useMemo<PreparePageResource>(() => (settle) => {
-    const element = document.createElement(kind === 'image' ? 'img' : 'video');
+    const tag = kind === 'image' ? 'img' : 'video';
+    const element = document.createElement(tag);
 
     if (element instanceof HTMLVideoElement) {
       element.preload = 'auto';
@@ -20,6 +21,7 @@ export const usePageMediaSource = (kind: 'image' | 'video', src: string) => {
 
     return () => {
       stopObserving?.();
+
       element.removeAttribute('src');
 
       if (element instanceof HTMLVideoElement) {
