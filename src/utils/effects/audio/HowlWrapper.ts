@@ -8,10 +8,7 @@ import type { AudioType } from '@types';
 
 import { store } from '@store';
 
-import {
-  assertAudioRelativeVolume,
-  DEFAULT_AUDIO_RELATIVE_VOLUME,
-} from '@utils/effects/audio/audioVolume';
+import { assertAudioRelativeVolume, DEFAULT_AUDIO_RELATIVE_VOLUME } from '@utils/effects/audio/audioVolume';
 
 import { getMediaVolume } from '@utils/volume/getMediaVolume';
 

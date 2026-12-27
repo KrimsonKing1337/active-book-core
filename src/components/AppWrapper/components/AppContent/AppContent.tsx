@@ -20,10 +20,7 @@ import { useVisualRegistrations } from '@controllers/visualEffects';
 
 import { useReaderNavigation } from '@hooks/control/useReaderNavigation';
 
-import {
-  BookApplicationSurface,
-  useBookApplicationSurface,
-} from '@components/BookApplicationSurface';
+import { BookApplicationSurface, useBookApplicationSurface } from '@components/BookApplicationSurface';
 
 import { StoryRoot } from '@components/StoryRoot';
 import { StoryShell } from '@components/StoryShell';

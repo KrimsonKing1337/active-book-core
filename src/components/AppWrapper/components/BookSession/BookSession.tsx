@@ -17,10 +17,7 @@ import { mainActions } from '@store/main';
 import { createVisualEffects, VisualEffectsContext } from '@controllers/visualEffects';
 import { BookAudio } from '@controllers/bookAudio/BookAudio';
 import { BookAudioContext } from '@controllers/bookAudio/context';
-import {
-  type HardwareRegistry,
-  HardwareEffectsContext,
-} from '@controllers/hardwareEffects/context';
+import { type HardwareRegistry, HardwareEffectsContext } from '@controllers/hardwareEffects/context';
 
 import { BookPresentationContext } from '@hooks/pagePresentation/context';
 
