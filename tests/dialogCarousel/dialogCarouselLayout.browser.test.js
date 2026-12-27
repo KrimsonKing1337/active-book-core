@@ -34,6 +34,7 @@ test('media fills the body, contain/cover changes pixels and default slides scro
     return getComputedStyle(body).paddingLeft === '0px';
   });
   bounds = await geometry(page);
+  assert.equal(bounds.carouselDisplay, 'flex');
   near(bounds.carousel.height, { expected: bounds.body.height, label: 'carousel body height' });
   near(bounds.media.width, { expected: bounds.slide.width, label: 'image element width' });
   near(bounds.media.height, { expected: bounds.slide.height, label: 'image element height' });

@@ -44,6 +44,40 @@ const getMediaOutcome = (element: MediaElement): MediaReadinessOutcome | undefin
   return;
 };
 
+export const observeMediaReadiness = (
+  element: MediaElement,
+  finish: (outcome: MediaReadinessOutcome) => void,
+) => {
+  const outcome = getMediaOutcome(element);
+
+  if (outcome !== undefined) {
+    finish(outcome);
+
+    return;
+  }
+
+  const isVideo = element instanceof HTMLVideoElement;
+  const readyEvent = isVideo ? 'loadeddata' : 'load';
+  const handleReady = () => finish('ready');
+  const handleError = () => finish('failed');
+
+  element.addEventListener(readyEvent, handleReady);
+  element.addEventListener('error', handleError);
+
+  if (isVideo) {
+    element.addEventListener('canplay', handleReady);
+  }
+
+  return () => {
+    element.removeEventListener(readyEvent, handleReady);
+    element.removeEventListener('error', handleError);
+
+    if (isVideo) {
+      element.removeEventListener('canplay', handleReady);
+    }
+  };
+};
+
 export const useMediaReadiness = (
   ref: RefObject<MediaElement | null>,
   source: string | undefined,
@@ -76,40 +110,7 @@ export const useMediaReadiness = (
         settle(outcome);
       };
 
-      const outcome = getMediaOutcome(element);
-
-      if (outcome !== undefined) {
-        finish(outcome);
-
-        return;
-      }
-
-      const isVideo = element instanceof HTMLVideoElement;
-
-      let readyEvent = 'load';
-
-      if (isVideo) {
-        readyEvent = 'loadeddata';
-      }
-
-      const handleReady = () => finish('ready');
-      const handleError = () => finish('failed');
-
-      element.addEventListener(readyEvent, handleReady);
-      element.addEventListener('error', handleError);
-
-      if (isVideo) {
-        element.addEventListener('canplay', handleReady);
-      }
-
-      return () => {
-        element.removeEventListener(readyEvent, handleReady);
-        element.removeEventListener('error', handleError);
-
-        if (isVideo) {
-          element.removeEventListener('canplay', handleReady);
-        }
-      };
+      return observeMediaReadiness(element, finish);
     };
   }, [ref, source]);
 
