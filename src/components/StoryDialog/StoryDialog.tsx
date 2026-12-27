@@ -138,6 +138,7 @@ export const StoryDialog = ({
                 <button
                   ref={setFitRef}
                   type="button"
+                  title="Режим заполнения окна"
                   aria-pressed={objectFit === 'cover'}
                   onClick={toggleObjectFit}
                 >

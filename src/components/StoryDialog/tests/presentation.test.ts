@@ -1,5 +1,14 @@
 import { getDialogMode } from '../utils';
 
+test('a visual block can declare that it fills the available window', () => {
+  const visual = { type: 'diagram', fillsWindow: true };
+  const slide = { type: 'carouselSlide', content: [visual] };
+
+  expect(getDialogMode([visual])).toBe('media');
+  expect(getDialogMode([{ type: 'carousel', content: [slide] }])).toBe('media');
+  expect(getDialogMode([visual, { type: 'paragraph' }])).toBe('default');
+});
+
 test.each(['image', 'video'])('uses media for a single %s', (type) => {
   expect(getDialogMode([{ type }])).toBe('media');
 });

@@ -64,6 +64,7 @@ export const geometry = (page) => page.evaluate(() => {
     container: box(viewport),
     body: box(body),
     carousel: box(carousel),
+    carouselDisplay: getComputedStyle(carousel).display,
     slide: box(slide),
     media: media && box(media),
     fit: media && getComputedStyle(media).objectFit,
