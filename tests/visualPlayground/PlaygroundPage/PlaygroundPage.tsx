@@ -1,11 +1,14 @@
 import { useGoToPage } from '@hooks/control/useGoToPage';
 
+import { Segment } from '@components/Segment';
+
 import * as styles from './PlaygroundPage.module.scss';
 
 export const PlaygroundPage = ({ page }: {
   page: number
 }) => {
   const { goToPage } = useGoToPage();
+  const showSegment = new URLSearchParams(location.search).has('segment');
   const titles = [
     'Свет под водой',
     'Город над облаками',
@@ -41,6 +44,10 @@ export const PlaygroundPage = ({ page }: {
         <button data-testid="content-next" onClick={() => goToPage(page === 4 ? 1 : page + 1)}>
           Продолжить историю
         </button>
+
+        {showSegment && (
+          <Segment id="playground-example" label="Выбрать сегмент страницы" />
+        )}
 
         {Array.from({ length: 12 }, (_, index) => {
           return (

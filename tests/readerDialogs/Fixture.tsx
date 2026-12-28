@@ -9,6 +9,7 @@ import { AppModeContext } from '../../src/components/App/AppModeContext';
 import { Page0 } from '../../src/pages/Page0';
 
 import { Content } from './Content';
+import { SegmentContent } from './SegmentContent';
 
 const audioSource = 'data:audio/wav;base64,'
   + 'UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAA'
@@ -18,6 +19,15 @@ const audioSource = 'data:audio/wav;base64,'
 
 const params = new URLSearchParams(location.search);
 const isStart = params.get('start') === 'true';
+const showSegments = params.get('segments') === 'true';
+
+const defaultFirstPage = { id: 'page-a', content: <Content /> };
+const segmentPage = {
+  id: 'page-a',
+  content: <SegmentContent />,
+  initialSegmentId: 'second',
+};
+const firstPage = showSegments ? segmentPage : defaultFirstPage;
 const config: Config = {
   id: 'reader-dialogs-fixture',
   pages: 2,
@@ -64,7 +74,7 @@ export const Fixture = () => {
           config={config}
           initialPageId={initialPageId}
           storyPages={[
-            { id: 'page-a', content: <Content /> },
+            firstPage,
             {
               id: 'page-b',
               content: (

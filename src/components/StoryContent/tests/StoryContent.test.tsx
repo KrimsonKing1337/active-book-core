@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 
 import { act, render } from '@testing-library/react';
 
-import { StoreProvider, store } from '@store';
-import { segmentsActions } from '@store/segments';
+import { StoreProvider } from '@store';
 
 import { StoryContent } from '../StoryContent';
 
@@ -56,11 +55,9 @@ test('keyed content cancels its own pending work, timers and listeners while the
   );
   const result = render(<Book pageId="one" />);
   const shell = result.getByTestId('shell');
-  store.dispatch(segmentsActions.setSegmentsCount(9));
   result.rerender(<Book pageId="two" />);
   expect(result.getByTestId('shell')).toBe(shell);
   expect(aborts).toHaveBeenCalledTimes(1);
-  expect(store.getState().segments.count).toBe(0);
   await act(async () => pending[0]());
   expect(loaded).not.toHaveBeenCalled();
   await act(async () => pending[1]());

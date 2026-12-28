@@ -35,10 +35,15 @@ for (const mode of ['reader', 'editor']) {
     context.after(() => page.close());
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(`${origin}/tests/visualPlayground/?mode=${mode}`);
+    await page.goto(`${origin}/tests/visualPlayground/?mode=${mode}&segment`);
     await page.locator('[data-demo-effect="frame"]').waitFor();
     await page.evaluate(() => window.playground.change({ demo: 'ball' }));
     await page.locator('[data-ball="range-ball"]').waitFor();
+    const segment = page.getByRole('button', { name: 'Выбрать сегмент страницы' });
+
+    await segment.click();
+    await segment.and(page.locator('[aria-pressed="true"]')).waitFor();
+
     const originalUrl = page.url();
     const historyLength = await page.evaluate(() => history.length);
     await page.evaluate(() => {
@@ -66,14 +71,9 @@ for (const mode of ['reader', 'editor']) {
       };
       document.querySelector('#narrative').scrollTop = 320;
     });
-    await dispatch(page, { type: '@segments/setSegmentsCount', payload: 17 });
     await go(page, 2);
     assert.equal(await page.locator('#narrative').evaluate((element) => element.scrollTop), 0);
-    assert.equal(await page.evaluate(async () => {
-      const { store } = await import('/src/store/index.ts');
-
-      return store.getState().segments.count;
-    }), 0, 'page boundary resets segments');
+    assert.equal(await segment.getAttribute('aria-pressed'), 'false', 'page boundary resets selection');
     await page.waitForFunction(() => window.identityProbe.animation.currentTime > window.identityProbe.time + 50);
     for (const number of [2, 4]) {
       await page.evaluate(() => {

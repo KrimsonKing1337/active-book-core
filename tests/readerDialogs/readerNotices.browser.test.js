@@ -63,7 +63,20 @@ test('WelcomeTour confirms after delay, highlights controls, and supports skip a
   await result.waitFor();
   assert.equal(await result.count(), 1);
 
+  await page.getByRole('button', { name: 'Далее', exact: true }).click();
+  const segments = page.locator('[data-welcome-tour-id="segments"]');
+  const first = segments.getByRole('button', { name: 'Выбрать первый сегмент' });
+  const second = segments.getByRole('button', { name: 'Выбрать второй сегмент' });
+
+  assert.equal(await first.getAttribute('aria-pressed'), 'false');
+  await first.press('Space');
+  assert.equal(await first.getAttribute('aria-pressed'), 'true');
+  await second.click();
+  assert.equal(await first.getAttribute('aria-pressed'), 'false');
+  assert.equal(await second.getAttribute('aria-pressed'), 'true');
+
   await page.getByRole('button', { name: 'Пропустить обучение', exact: true }).click();
+  await segments.waitFor({ state: 'detached' });
   assert.equal(await page.locator('.welcomeTourHighLight').count(), 0);
   await waitPosition(page, 'base');
   // A new reader run with tour enabled verifies the actual completion path independently.
