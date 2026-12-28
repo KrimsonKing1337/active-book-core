@@ -221,7 +221,7 @@ export const AppContent = ({
         withoutToolbar={withoutToolbar}
         data-page-id={dataPageId}
       >
-        <StoryContent key={storyContentKey}>
+        <StoryContent key={storyContentKey} initialSegmentId={selectedPage?.initialSegmentId}>
           {storyContentChildren}
         </StoryContent>
       </StoryShell>

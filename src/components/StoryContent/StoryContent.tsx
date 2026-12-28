@@ -14,11 +14,12 @@ import {
 } from '@store';
 
 import { mainActions, mainSelectors } from '@store/main';
-import { segmentsActions } from '@store/segments';
 
 import { BookPresentationContext, usePageVisit } from '@hooks/pagePresentation/context';
 
 import { useAppMode } from '@components/App/AppModeContext';
+// PageSegments is private to the StoryContent visit.
+import { PageSegments } from '@components/Segment/PageSegments';
 
 import * as styles from './StoryContent.module.scss';
 
@@ -40,8 +41,12 @@ const PrimaryContent = ({ visitId, children }: PrimaryContentProps) => {
   return children;
 };
 
+export type StoryContentProps = PropsWithChildren & {
+  initialSegmentId?: string | null;
+};
+
 /** Only the selected content and its resources belong to a page. */
-export const StoryContent = ({ children }: PropsWithChildren) => {
+export const StoryContent = ({ children, initialSegmentId }: StoryContentProps) => {
   const store = useStore();
   const dispatch = useDispatch();
 
@@ -99,13 +104,12 @@ export const StoryContent = ({ children }: PropsWithChildren) => {
     [styles.Pending]: hideContent,
   });
 
-  useLayoutEffect(() => {
-    return () => {
-      dispatch(segmentsActions.reset());
-    };
-  }, [dispatch, visitId]);
-
   const dataStoryPreparing = isLoading || undefined;
+  const pageContent = (
+    <PageSegments initialSegmentId={initialSegmentId}>
+      {children}
+    </PageSegments>
+  );
 
   return (
     <div
@@ -116,11 +120,11 @@ export const StoryContent = ({ children }: PropsWithChildren) => {
       inert={hideContent}
     >
       <Suspense fallback={null}>
-        {!bookSession && children}
+        {!bookSession && pageContent}
 
         {visitId !== undefined && (
           <PrimaryContent visitId={visitId} key={visitId}>
-            {children}
+            {pageContent}
           </PrimaryContent>
         )}
       </Suspense>

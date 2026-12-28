@@ -19,7 +19,6 @@ import { effectsReducer } from './effects/common';
 import { fontEffectsReducer } from './effects/font';
 import { audioEffectsReducer, watchAudioEffectsActions } from './effects/audio/audio';
 import { bookmarksReducer, watchBookmarksActions } from './bookmarks';
-import { segmentsReducer, watchSegmentsActions } from './segments';
 
 import { counterReducer, watchCounterActions } from './counter';
 import { windowsReducer } from './windows';
@@ -36,7 +35,6 @@ const reducer = {
   audioEffects: audioEffectsReducer,
   fontEffects: fontEffectsReducer,
   bookmarks: bookmarksReducer,
-  segments: segmentsReducer,
 
   counter: counterReducer,
   windows: windowsReducer,
@@ -78,7 +76,6 @@ sagaMiddleware.run(watchMainActions);
 sagaMiddleware.run(watchAudioEffectsActions, subscribeMixerVolume);
 sagaMiddleware.run(watchBookmarksActions);
 sagaMiddleware.run(watchVolumeActions);
-sagaMiddleware.run(watchSegmentsActions);
 
 sagaMiddleware.run(watchCounterActions);
 

@@ -16,6 +16,8 @@ import type { VisualSurfaceItem } from '@components/VisualSurfaces';
 export type StoryPage = {
   id: string;
   content: ReactNode;
+  /** Optional segment to select when this page is presented on each visit. */
+  initialSegmentId?: string | null;
 };
 
 export type AppWrapperProps = {

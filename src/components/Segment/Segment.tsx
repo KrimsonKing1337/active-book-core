@@ -1,141 +1,137 @@
 import {
+  type MouseEvent,
   type PropsWithChildren,
-  useEffect,
+  useLayoutEffect,
   useRef,
-  useState,
+  useSyncExternalStore,
 } from 'react';
-
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDown } from '@fortawesome/free-solid-svg-icons';
 
 import classNames from 'classnames';
 
-import { nanoid } from 'nanoid';
-
-import { useDispatch, useSelector } from '@store';
-import { segmentsActions, segmentsSelectors } from '@store/segments';
-
-import { usePagePresented } from '@hooks/pagePresentation/context';
+import { useSegmentSelection } from './PageSegments';
+import type { SegmentCallbacks } from './selection';
 
 import * as styles from './Segment.module.scss';
 
 export type SegmentProps = PropsWithChildren & {
-  isActive?: boolean;
-  id?: string;
-  onEnter?: () => void;
-  onExit?: () => void;
+  id: string;
+  /** Visible label and accessible name of the selection button. */
+  label: string;
+} & SegmentCallbacks;
+
+const nestedControls = [
+  'a[href]',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'label',
+  'summary',
+  'audio',
+  'video',
+  'iframe',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]',
+  '[role="button"]',
+  '[role="link"]',
+  '[data-book-carousel]',
+  '[data-book-segment]',
+].join(', ');
+
+const isSegmentSurface = (event: MouseEvent<HTMLDivElement>) => {
+  if (event.defaultPrevented) {
+    return false;
+  }
+
+  for (const node of event.nativeEvent.composedPath()) {
+    if (node === event.currentTarget) {
+      return true;
+    }
+
+    if (node instanceof Element && node.matches(nestedControls)) {
+      return false;
+    }
+  }
+
+  return false;
 };
 
 export const Segment = ({
   children,
-  id: defaultId,
-  isActive: isActiveDefault = false,
-  onEnter = () => {},
-  onExit = () => {},
+  id,
+  label,
+  onEnter,
+  onExit,
 }: SegmentProps) => {
-  const dispatch = useDispatch();
+  const selection = useSegmentSelection();
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const callbacks = useRef<SegmentCallbacks>({ onEnter, onExit });
+  const activeId = useSyncExternalStore(selection.subscribe, selection.getActiveId, selection.getActiveId);
+  const isActive = id === activeId;
 
-  const wasActiveRef = useRef(false);
+  useLayoutEffect(() => {
+    callbacks.current = { onEnter, onExit };
+  }, [onEnter, onExit]);
 
-  const [id, setId] = useState('');
+  useLayoutEffect(() => {
+    const unregister = selection.register(id, () => callbacks.current);
+    const container = buttonRef.current?.parentElement;
 
-  const presented = usePagePresented();
+    return () => {
+      const ownerDocument = container?.ownerDocument;
+      const isFocusInside = container?.contains(ownerDocument?.activeElement ?? null);
+      const narrative = container?.closest<HTMLElement>('#narrative');
 
-  const segments = useSelector(segmentsSelectors.segments);
-  const activeId = useSelector(segmentsSelectors.activeId);
+      unregister();
 
-  const segmentsLength = Object.keys(segments).length;
+      if (isFocusInside && narrative) {
+        queueMicrotask(() => {
+          if (!container?.isConnected && ownerDocument?.activeElement === ownerDocument?.body) {
+            narrative.focus({ preventScroll: true });
+          }
+        });
+      }
+    };
+  }, [id, selection]);
 
-  useEffect(() => {
-    if (!presented) {
+  const handleSelect = () => selection.select(id);
+
+  const handleSurfaceClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!isSegmentSurface(event)) {
       return;
     }
 
-    const isNowActive = activeId === id;
+    const textSelection = event.currentTarget.ownerDocument.getSelection();
 
-    if (isNowActive && !wasActiveRef.current) {
-      wasActiveRef.current = true;
-
-      onEnter();
-    }
-
-    if (!isNowActive && wasActiveRef.current) {
-      wasActiveRef.current = false;
-
-      onExit();
-    }
-  }, [
-    presented,
-    id,
-    activeId,
-    onEnter,
-    onExit,
-  ]);
-
-  useEffect(() => {
-    const uuid = defaultId ? defaultId : nanoid();
-
-    setId(uuid);
-
-    dispatch(segmentsActions.incrementSegmentsCount());
-  }, []);
-
-  useEffect(() => {
-    if (!id || segments[id] !== undefined) {
+    if (textSelection && !textSelection.isCollapsed) {
       return;
     }
 
-    dispatch(segmentsActions.setSegment({
-      id,
-      isActive: isActiveDefault,
-    }));
-  }, [id, segmentsLength]);
+    buttonRef.current?.focus({ preventScroll: true });
+    handleSelect();
+  };
 
-  if (segmentsLength === 0) {
-    return null;
+  if (!label.trim()) {
+    throw new Error('Segment requires a nonempty selection label');
   }
 
-  const segmentClickHandler = () => {
-    if (activeId === id) {
-      return;
-    }
-
-    dispatch(segmentsActions.setSegment({
-      id,
-      isActive: true,
-    }));
-  };
-
-  const buttonClickHandler = () => {
-    const nextId = id + 1;
-
-    dispatch(segmentsActions.setSegment({
-      id: nextId,
-      isActive: true,
-    }));
-  };
-
-  const isActive = segments[id];
-  // отображаем кнопку, если сегмент не последний и активный
-  const withButton = false;
-
-  const segmentClassNames = classNames({
-    [styles.Segment]: true,
+  const segmentClassNames = classNames(styles.Segment, {
     [styles.isActive]: isActive,
-    [styles.withButton]: withButton,
   });
 
   return (
-    <div className={segmentClassNames} onClick={segmentClickHandler}>
-      {children}
+    <div className={segmentClassNames} data-book-segment={id} onClick={handleSurfaceClick}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={styles.Activation}
+        aria-pressed={isActive}
+        onClick={handleSelect}
+      >
+        {label}
+      </button>
 
-      {withButton && (
-        <div className={styles.SegmentButton} onClick={buttonClickHandler}>
-          <div className={styles.SegmentButtonIconWrapper}>
-            <FontAwesomeIcon icon={faArrowDown} />
-          </div>
-        </div>
-      )}
+      {children}
     </div>
   );
 };
