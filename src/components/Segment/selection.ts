@@ -1,5 +1,3 @@
-import { read } from 'fs';
-
 export type SegmentActivity = {
   readonly id: string;
   /** Aborted before onExit, including when a page visit ends. */
@@ -44,12 +42,12 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
   const segments = new Map<string, ReadCallbacks>();
   const listeners = new Set<() => void>();
 
-  let initialId = initialSegmentId;
+  let pendingInitialId = initialSegmentId;
   let active: ActiveSegment | null = null;
   let isPresented = false;
   let isExiting = false;
 
-  const notify = () => {
+  const notifySelectionChanged = () => {
     for (const listenerCur of listeners) {
       listenerCur();
     }
@@ -59,18 +57,20 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
     const previous = active;
 
     if (!previous) {
-      return;
+      return false;
     }
 
     active = null;
     isExiting = true;
 
-    previous.controller.abort();
-    notifyActivity(previous, 'onExit');
+    try {
+      previous.controller.abort();
+      notifyActivity(previous, 'onExit');
+    } finally {
+      isExiting = false;
+    }
 
-    isExiting = false;
-
-    notify();
+    return true;
   };
 
   const select = (id: string) => {
@@ -88,12 +88,14 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
       return;
     }
 
-    initialId = null;
+    pendingInitialId = null;
 
     exit();
 
     // A cleanup callback can end the visit or remove the next segment synchronously.
     if (!isPresented || segments.get(id) !== readCallbacks) {
+      notifySelectionChanged();
+
       return;
     }
 
@@ -108,12 +110,14 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
     };
 
     notifyActivity(active, 'onEnter');
-    notify();
+
+    // Publish only the settled selection, not the temporary empty state during a switch.
+    notifySelectionChanged();
   };
 
   const selectInitial = () => {
-    if (initialId !== null) {
-      select(initialId);
+    if (pendingInitialId !== null) {
+      select(pendingInitialId);
     }
   };
 
@@ -130,7 +134,7 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
 
     segments.set(id, readCallbacks);
 
-    if (isPresented && id === initialId) {
+    if (isPresented && id === pendingInitialId) {
       queueMicrotask(selectInitial);
     }
 
@@ -143,6 +147,7 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
 
       if (active?.activity.id === id) {
         exit();
+        notifySelectionChanged();
       }
     };
   };
@@ -161,7 +166,9 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
 
     isPresented = false;
 
-    exit();
+    if (exit()) {
+      notifySelectionChanged();
+    }
   };
 
   const subscribe = (listener: () => void) => {
