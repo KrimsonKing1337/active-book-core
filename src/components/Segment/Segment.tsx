@@ -38,17 +38,17 @@ const nestedControls = [
   '[data-book-segment]',
 ].join(', ');
 
-const isSegmentSurface = (event: MouseEvent<HTMLDivElement>) => {
-  if (event.defaultPrevented) {
+const isSegmentSurface = (e: MouseEvent<HTMLDivElement>) => {
+  if (e.defaultPrevented) {
     return false;
   }
 
-  for (const node of event.nativeEvent.composedPath()) {
-    if (node === event.currentTarget) {
+  for (const nodeCur of e.nativeEvent.composedPath()) {
+    if (nodeCur === e.currentTarget) {
       return true;
     }
 
-    if (node instanceof Element && node.matches(nestedControls)) {
+    if (nodeCur instanceof Element && nodeCur.matches(nestedControls)) {
       return false;
     }
   }
@@ -64,9 +64,11 @@ export const Segment = ({
   onExit,
 }: SegmentProps) => {
   const selection = useSegmentSelection();
+  const activeId = useSyncExternalStore(selection.subscribe, selection.getActiveId, selection.getActiveId);
+
   const buttonRef = useRef<HTMLButtonElement>(null);
   const callbacks = useRef<SegmentCallbacks>({ onEnter, onExit });
-  const activeId = useSyncExternalStore(selection.subscribe, selection.getActiveId, selection.getActiveId);
+
   const isActive = id === activeId;
 
   useLayoutEffect(() => {
@@ -74,40 +76,50 @@ export const Segment = ({
   }, [onEnter, onExit]);
 
   useLayoutEffect(() => {
-    const unregister = selection.register(id, () => callbacks.current);
+    const unregister = selection.register(id, () => {
+      return callbacks.current;
+    });
+
     const container = buttonRef.current?.parentElement;
 
     return () => {
       const ownerDocument = container?.ownerDocument;
-      const isFocusInside = container?.contains(ownerDocument?.activeElement ?? null);
-      const narrative = container?.closest<HTMLElement>('#narrative');
+      const activeElement = ownerDocument?.activeElement ?? null;
+
+      const isFocusInside = container?.contains(activeElement);
+      const narrativeElement = container?.closest<HTMLElement>('#narrative');
 
       unregister();
 
-      if (isFocusInside && narrative) {
+      if (isFocusInside && narrativeElement) {
         queueMicrotask(() => {
-          if (!container?.isConnected && ownerDocument?.activeElement === ownerDocument?.body) {
-            narrative.focus({ preventScroll: true });
+          const activeElementIsBody = ownerDocument?.activeElement === ownerDocument?.body;
+
+          if (!container?.isConnected && activeElementIsBody) {
+            narrativeElement.focus({ preventScroll: true });
           }
         });
       }
     };
   }, [id, selection]);
 
-  const handleSelect = () => selection.select(id);
+  const handleSelect = () => {
+    selection.select(id);
+  };
 
-  const handleSurfaceClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (!isSegmentSurface(event)) {
+  const handleSurfaceClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (!isSegmentSurface(e)) {
       return;
     }
 
-    const textSelection = event.currentTarget.ownerDocument.getSelection();
+    const textSelection = e.currentTarget.ownerDocument.getSelection();
 
     if (textSelection && !textSelection.isCollapsed) {
       return;
     }
 
     buttonRef.current?.focus({ preventScroll: true });
+
     handleSelect();
   };
 

@@ -1,3 +1,5 @@
+import { read } from 'fs';
+
 export type SegmentActivity = {
   readonly id: string;
   /** Aborted before onExit, including when a page visit ends. */
@@ -42,14 +44,14 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
   const segments = new Map<string, ReadCallbacks>();
   const listeners = new Set<() => void>();
 
-  let active: ActiveSegment | null = null;
   let initialId = initialSegmentId;
+  let active: ActiveSegment | null = null;
   let isPresented = false;
   let isExiting = false;
 
   const notify = () => {
-    for (const listener of listeners) {
-      listener();
+    for (const listenerCur of listeners) {
+      listenerCur();
     }
   };
 
@@ -62,20 +64,32 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
 
     active = null;
     isExiting = true;
+
     previous.controller.abort();
     notifyActivity(previous, 'onExit');
+
     isExiting = false;
+
     notify();
   };
 
   const select = (id: string) => {
     const readCallbacks = segments.get(id);
 
-    if (!isPresented || isExiting || !readCallbacks || active?.activity.id === id) {
+    if (!readCallbacks) {
+      return;
+    }
+
+    if (!isPresented || isExiting) {
+      return;
+    }
+
+    if (active?.activity.id === id) {
       return;
     }
 
     initialId = null;
+
     exit();
 
     // A cleanup callback can end the visit or remove the next segment synchronously.
@@ -84,6 +98,7 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
     }
 
     const controller = new AbortController();
+
     const activity = Object.freeze({ id, signal: controller.signal });
 
     active = {
@@ -145,6 +160,7 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
     }
 
     isPresented = false;
+
     exit();
   };
 
@@ -156,12 +172,16 @@ export const createSegmentSelection = (initialSegmentId: string | null) => {
     };
   };
 
+  const getActiveId = () => {
+    return active?.activity.id ?? null;
+  };
+
   return {
     register,
     present,
     endVisit,
     select,
     subscribe,
-    getActiveId: () => active?.activity.id ?? null,
+    getActiveId,
   };
 };

@@ -29,10 +29,14 @@ type PageSegmentsProps = PropsWithChildren & {
 };
 
 export const PageSegments = ({ children, initialSegmentId = null }: PageSegmentsProps) => {
-  const [selection] = useState(() => createSegmentSelection(initialSegmentId));
+  const store = useStore();
+
   const presented = usePagePresented();
   const canStart = useCanStartPageEffects();
-  const store = useStore();
+
+  const [selection] = useState(() => {
+    return createSegmentSelection(initialSegmentId);
+  });
 
   useLayoutEffect(() => {
     if (!presented || !canStart()) {

@@ -105,6 +105,7 @@ export const StoryContent = ({ children, initialSegmentId }: StoryContentProps) 
   });
 
   const dataStoryPreparing = isLoading || undefined;
+
   const pageContent = (
     <PageSegments initialSegmentId={initialSegmentId}>
       {children}
