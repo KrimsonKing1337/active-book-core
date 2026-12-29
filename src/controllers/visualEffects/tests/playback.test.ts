@@ -212,3 +212,75 @@ test('late rejection and a stale handle cannot affect the replacement', async ()
   lifecycle.clear();
   warn.mockRestore();
 });
+
+
+test('plays a late manual renderer once and stops it when its activation ends', () => {
+  const {
+    attach,
+    present,
+    lifecycle,
+  } = fixture();
+  const attached = attach('late');
+  const late = playback();
+  const activation = new AbortController();
+
+  present([effect('late')]);
+  lifecycle.playWhileActive('late', activation.signal);
+  expect(late.play).not.toHaveBeenCalled();
+
+  attached.update(late);
+  attached.update(late);
+  expect(late.play).toHaveBeenCalledTimes(1);
+
+  activation.abort();
+  expect(late.stop).toHaveBeenCalledTimes(1);
+});
+
+test('discards an aborted request and never stops a replacement renderer', () => {
+  const {
+    attach,
+    present,
+    lifecycle,
+  } = fixture();
+  const attached = attach('late');
+  const cancelled = new AbortController();
+  const previous = playback();
+  const next = playback();
+
+  present([effect('late')]);
+  lifecycle.playWhileActive('late', cancelled.signal);
+  cancelled.abort();
+  attached.update(previous);
+  expect(previous.play).not.toHaveBeenCalled();
+
+  const active = new AbortController();
+
+  lifecycle.playWhileActive('late', active.signal);
+  expect(previous.play).toHaveBeenCalledTimes(1);
+  attached.detach();
+  attach('late', next);
+  active.abort();
+  expect(next.stop).not.toHaveBeenCalled();
+});
+
+test('hands ownership to a direct command without resetting its position on segment exit', () => {
+  const {
+    attach,
+    present,
+    controllers,
+    lifecycle,
+  } = fixture();
+  const visual = playback();
+  const activation = new AbortController();
+
+  attach('effect', visual);
+  present([effect('effect')]);
+  lifecycle.playWhileActive('effect', activation.signal);
+
+  controllers.get('effect')?.playback?.pause();
+  activation.abort();
+
+  expect(visual.play).toHaveBeenCalledTimes(1);
+  expect(visual.pause).toHaveBeenCalledTimes(1);
+  expect(visual.stop).not.toHaveBeenCalled();
+});
