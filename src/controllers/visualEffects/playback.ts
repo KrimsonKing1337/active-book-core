@@ -46,7 +46,10 @@ const modeFor = (effect: VisualEffectInstance, editor: boolean): EffectAutoPlay 
 type ReadPlayback = (id: string) => VisualPlayback | null;
 type ReadController = (id: string) => VisualEffectController | undefined;
 
-export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback, readController: ReadController) => {
+export const createVisualPlaybackLifecycle = (
+  readPlayback: ReadPlayback,
+  readController: ReadController,
+) => {
   const active = new Map<string, Activation>();
   const commands = new Set<string>();
 
@@ -86,11 +89,13 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback, readCo
             && readPlayback(id) === playback;
         };
 
-        void callVisualPlayback({
+        const playbackOptions = {
           id,
           playback,
           isCurrent,
-        }, 'play');
+        };
+
+        void callVisualPlayback(playbackOptions, 'play');
       }
 
       return;
@@ -110,19 +115,23 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback, readCo
     };
 
     if (activation.reset) {
-      callVisualPlayback({
+      const playbackOptions = {
         id,
         playback,
         isCurrent,
-      }, 'stop');
+      };
+
+      callVisualPlayback(playbackOptions, 'stop');
     }
 
     if (isCurrent() && !commands.has(id) && canStart(activation)) {
-      void callVisualPlayback({
+      const playbackOptions = {
         id,
         playback,
         isCurrent,
-      }, 'play');
+      };
+
+      void callVisualPlayback(playbackOptions, 'play');
     }
   };
 
@@ -231,6 +240,7 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback, readCo
       }
 
       const { controller } = manual;
+
       const isSameRenderer = controller !== undefined && readController(id) === controller;
 
       if (!isSameRenderer) {
@@ -241,17 +251,26 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback, readCo
       const playback = readPlayback(id);
 
       if (playback) {
-        void callVisualPlayback({
+        const isCurrent = () => {
+          return readController(id) === controller && readPlayback(id) === playback;
+        };
+
+        const playbackOptions = {
           id,
           playback,
-          isCurrent: () => readController(id) === controller && readPlayback(id) === playback,
-        }, 'stop');
+          isCurrent,
+        };
+
+        void callVisualPlayback(playbackOptions, 'stop');
       }
     };
+
     const manual: ManualPlayback = { release, relinquish };
 
     activation.manual = manual;
+
     signal.addEventListener('abort', release, { once: true });
+
     start(id);
   };
 
