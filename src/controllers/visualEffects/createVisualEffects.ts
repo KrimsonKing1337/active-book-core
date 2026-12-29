@@ -316,6 +316,7 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
     prepareVisit: playback.prepare,
     present: playback.present,
     tryAutoplay: playback.start,
+    playWhileActive: playback.playWhileActive,
     getController: controllers.get,
   };
 };
