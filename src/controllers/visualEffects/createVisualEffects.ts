@@ -92,7 +92,7 @@ export const createVisualEffects = ({ definitions = [], pages }: CreateVisualEff
     beforeCommand,
   });
 
-  const playback = createVisualPlaybackLifecycle(controllers.readPlayback);
+  const playback = createVisualPlaybackLifecycle(controllers.readPlayback, controllers.get);
 
   const register = (registration: VisualEffectRegistration) => {
     assertOpen();

@@ -1,5 +1,6 @@
 import type {
   EffectAutoPlay,
+  VisualEffectController,
   VisualEffectInstance,
   VisualPlayback,
 } from '@active-book/types';
@@ -15,7 +16,7 @@ type Presentation = {
 };
 
 type ManualPlayback = {
-  playback?: VisualPlayback;
+  controller?: VisualEffectController;
   release: () => void;
   relinquish: () => void;
 };
@@ -43,8 +44,12 @@ const modeFor = (effect: VisualEffectInstance, editor: boolean): EffectAutoPlay 
 };
 
 type ReadPlayback = (id: string) => VisualPlayback | null;
+type ReadController = (id: string) => VisualEffectController | undefined;
 
-export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
+export const createVisualPlaybackLifecycle = (
+  readPlayback: ReadPlayback,
+  readController: ReadController,
+) => {
   const active = new Map<string, Activation>();
   const commands = new Set<string>();
 
@@ -73,16 +78,24 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
     const manual = activation.manual;
 
     if (manual) {
-      if (!manual.playback) {
-        manual.playback = playback;
+      const controller = readController(id);
 
-        const isCurrent = () => activation.manual === manual && readPlayback(id) === playback;
+      if (!manual.controller && controller) {
+        manual.controller = controller;
 
-        void callVisualPlayback({
+        const isCurrent = () => {
+          return activation.manual === manual
+            && readController(id) === controller
+            && readPlayback(id) === playback;
+        };
+
+        const playbackOptions = {
           id,
           playback,
           isCurrent,
-        }, 'play');
+        };
+
+        void callVisualPlayback(playbackOptions, 'play');
       }
 
       return;
@@ -102,19 +115,23 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
     };
 
     if (activation.reset) {
-      callVisualPlayback({
+      const playbackOptions = {
         id,
         playback,
         isCurrent,
-      }, 'stop');
+      };
+
+      callVisualPlayback(playbackOptions, 'stop');
     }
 
     if (isCurrent() && !commands.has(id) && canStart(activation)) {
-      void callVisualPlayback({
+      const playbackOptions = {
         id,
         playback,
         isCurrent,
-      }, 'play');
+      };
+
+      void callVisualPlayback(playbackOptions, 'play');
     }
   };
 
@@ -222,20 +239,38 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
         return;
       }
 
-      const { playback } = manual;
+      const { controller } = manual;
 
-      if (playback && readPlayback(id) === playback) {
-        void callVisualPlayback({
+      const isSameRenderer = controller !== undefined && readController(id) === controller;
+
+      if (!isSameRenderer) {
+        return;
+      }
+
+      // A mounted renderer can replace its imperative handle after play() changes state.
+      const playback = readPlayback(id);
+
+      if (playback) {
+        const isCurrent = () => {
+          return readController(id) === controller && readPlayback(id) === playback;
+        };
+
+        const playbackOptions = {
           id,
           playback,
-          isCurrent: () => readPlayback(id) === playback,
-        }, 'stop');
+          isCurrent,
+        };
+
+        void callVisualPlayback(playbackOptions, 'stop');
       }
     };
+
     const manual: ManualPlayback = { release, relinquish };
 
     activation.manual = manual;
+
     signal.addEventListener('abort', release, { once: true });
+
     start(id);
   };
 
