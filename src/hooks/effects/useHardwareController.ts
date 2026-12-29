@@ -12,7 +12,9 @@ import { HardwareEffectsContext } from '@controllers/hardwareEffects/context';
 export const useHardwarePlaybackLookup = () => {
   const registry = useContext(HardwareEffectsContext);
 
-  return useCallback((id: string) => registry?.get(id), [registry]);
+  return useCallback((id: string) => {
+    return registry?.get(id);
+  }, [registry]);
 };
 
 export const useHardwareController = (id: string): HardwarePlayback => {
