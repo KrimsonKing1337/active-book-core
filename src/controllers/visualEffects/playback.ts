@@ -1,5 +1,6 @@
 import type {
   EffectAutoPlay,
+  VisualEffectController,
   VisualEffectInstance,
   VisualPlayback,
 } from '@active-book/types';
@@ -15,7 +16,7 @@ type Presentation = {
 };
 
 type ManualPlayback = {
-  playback?: VisualPlayback;
+  controller?: VisualEffectController;
   release: () => void;
   relinquish: () => void;
 };
@@ -43,8 +44,9 @@ const modeFor = (effect: VisualEffectInstance, editor: boolean): EffectAutoPlay 
 };
 
 type ReadPlayback = (id: string) => VisualPlayback | null;
+type ReadController = (id: string) => VisualEffectController | undefined;
 
-export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
+export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback, readController: ReadController) => {
   const active = new Map<string, Activation>();
   const commands = new Set<string>();
 
@@ -73,10 +75,16 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
     const manual = activation.manual;
 
     if (manual) {
-      if (!manual.playback) {
-        manual.playback = playback;
+      const controller = readController(id);
 
-        const isCurrent = () => activation.manual === manual && readPlayback(id) === playback;
+      if (!manual.controller && controller) {
+        manual.controller = controller;
+
+        const isCurrent = () => {
+          return activation.manual === manual
+            && readController(id) === controller
+            && readPlayback(id) === playback;
+        };
 
         void callVisualPlayback({
           id,
@@ -222,13 +230,21 @@ export const createVisualPlaybackLifecycle = (readPlayback: ReadPlayback) => {
         return;
       }
 
-      const { playback } = manual;
+      const { controller } = manual;
+      const isSameRenderer = controller !== undefined && readController(id) === controller;
 
-      if (playback && readPlayback(id) === playback) {
+      if (!isSameRenderer) {
+        return;
+      }
+
+      // A mounted renderer can replace its imperative handle after play() changes state.
+      const playback = readPlayback(id);
+
+      if (playback) {
         void callVisualPlayback({
           id,
           playback,
-          isCurrent: () => readPlayback(id) === playback,
+          isCurrent: () => readController(id) === controller && readPlayback(id) === playback,
         }, 'stop');
       }
     };

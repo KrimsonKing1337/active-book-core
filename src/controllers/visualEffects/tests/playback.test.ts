@@ -23,7 +23,7 @@ const fixture = (editor = false) => {
     remove: (id) => lifecycle.forget(id),
     beforeCommand: (id) => lifecycle.cancel(id),
   });
-  const lifecycle = createVisualPlaybackLifecycle(controllers.readPlayback);
+  const lifecycle = createVisualPlaybackLifecycle(controllers.readPlayback, controllers.get);
 
   const navigate = (visitId: number) => {
     visit = visitId;
@@ -234,6 +234,29 @@ test('plays a late manual renderer once and stops it when its activation ends', 
 
   activation.abort();
   expect(late.stop).toHaveBeenCalledTimes(1);
+});
+
+test('stops the current playback handle if the same renderer refreshes its ref', () => {
+  const {
+    attach,
+    present,
+    lifecycle,
+  } = fixture();
+  const original = playback();
+  const updated = playback();
+  const attached = attach('effect', original);
+  const activation = new AbortController();
+
+  present([effect('effect')]);
+  lifecycle.playWhileActive('effect', activation.signal);
+  attached.update(updated);
+
+  expect(original.play).toHaveBeenCalledTimes(1);
+  expect(updated.play).not.toHaveBeenCalled();
+
+  activation.abort();
+  expect(original.stop).not.toHaveBeenCalled();
+  expect(updated.stop).toHaveBeenCalledTimes(1);
 });
 
 test('discards an aborted request and never stops a replacement renderer', () => {
