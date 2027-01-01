@@ -107,6 +107,25 @@ export const Segment = ({
     selection.select(id);
   };
 
+  const handleClickCapture = (e: MouseEvent<HTMLDivElement>) => {
+    if (selection.getActiveId() === id || !(e.target instanceof Element)) {
+      return;
+    }
+
+    const trigger = e.target.closest<HTMLElement>('[data-book-text-trigger]');
+
+    if (trigger?.closest('[data-book-segment]') !== e.currentTarget) {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    trigger.focus({ preventScroll: true });
+
+    handleSelect();
+  };
+
   const handleSurfaceClick = (e: MouseEvent<HTMLDivElement>) => {
     if (!isSegmentSurface(e)) {
       return;
@@ -132,7 +151,12 @@ export const Segment = ({
   });
 
   return (
-    <div className={segmentClassNames} data-book-segment={id} onClick={handleSurfaceClick}>
+    <div
+      className={segmentClassNames}
+      data-book-segment={id}
+      onClickCapture={handleClickCapture}
+      onClick={handleSurfaceClick}
+    >
       <button
         ref={buttonRef}
         type="button"

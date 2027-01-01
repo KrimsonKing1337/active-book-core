@@ -18,6 +18,8 @@
   text-shadow: 1px 1px 1px var(--bg);
   hyphens: auto; // чтобы перенос строк работал - нужно в тэге html обязательно указывать правильный lang
 
+  outline: none;
+
   /*
   * иначе событие swipe у Hammer.Js не срабатывает,
   * см.: https://stackoverflow.Com/questions/60198150/hammerjs-swipe-not-working-on-elements-with-overflow-css-property

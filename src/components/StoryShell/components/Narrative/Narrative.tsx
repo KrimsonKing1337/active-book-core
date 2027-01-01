@@ -1,6 +1,6 @@
-import type { PropsWithChildren, FocusEvent } from 'react';
-
 import {
+  type PropsWithChildren,
+  type FocusEvent,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -94,14 +94,23 @@ export const Narrative = ({ children }: PropsWithChildren) => {
       threshold: 50,
     });
 
+    let startedInCarousel = false;
+
+    hammertime.on('hammer.input', ({ isFirst, srcEvent }) => {
+      if (isFirst) {
+        startedInCarousel = srcEvent.composedPath().some((targetCur) => {
+          return targetCur instanceof Element && targetCur.matches('[data-book-carousel]');
+        });
+      }
+    });
+
     hammertime.on('swipe', (e) => {
-      if (e.target instanceof Element && e.target.closest('[data-book-carousel]')) {
+      if (startedInCarousel) {
         return;
       }
 
-      const { direction } = e;
-
-      const isNext = direction === Hammer.DIRECTION_LEFT;
+      // Hammer can report no movement in the last interval even for a recognized swipe.
+      const isNext = e.offsetDirection === Hammer.DIRECTION_LEFT;
 
       if (isNext) {
         goNextPage();
@@ -111,6 +120,7 @@ export const Narrative = ({ children }: PropsWithChildren) => {
     });
 
     return () => {
+      hammertime.off('hammer.input');
       hammertime.off('swipe');
       hammertime.destroy();
     };
