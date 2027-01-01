@@ -17,10 +17,6 @@ test('a visit owns selection and preserves keyboard, touch and nested controls',
   await b.and(page.locator('[aria-pressed="true"]')).waitFor();
   assert.equal(await a.getAttribute('aria-pressed'), 'false');
 
-  await page.getByRole('button', { name: 'Вложенная фраза' }).press('Enter');
-  assert.equal(await page.getByTestId('phrase-clicks').textContent(), '1');
-  assert.equal(await a.getAttribute('aria-pressed'), 'false');
-
   await page.waitForFunction(() => document.querySelector('video').readyState >= 2);
   await player.press('Space');
   await page.waitForFunction(() => !document.querySelector('video').paused);
@@ -35,8 +31,14 @@ test('a visit owns selection and preserves keyboard, touch and nested controls',
 
   await b.press('Space');
   assert.equal(await b.getAttribute('aria-pressed'), 'true');
-  await a.press('Enter');
+
+  const phrase = page.getByRole('button', { name: 'Вложенная фраза' });
+
+  await phrase.press('Enter');
   assert.equal(await a.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByTestId('phrase-clicks').textContent(), '0');
+  await page.keyboard.press('Space');
+  assert.equal(await page.getByTestId('phrase-clicks').textContent(), '1');
 
   await narrative.focus();
   await page.keyboard.press('ArrowRight');

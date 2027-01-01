@@ -95,6 +95,7 @@ export const InteractiveText = ({
       role="button"
       tabIndex={0}
       className={interactiveTextClassNames}
+      data-book-text-trigger
 
       onBlur={handleBlur}
       onClick={handleClick}

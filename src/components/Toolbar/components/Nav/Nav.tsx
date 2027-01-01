@@ -132,7 +132,7 @@ export const Nav = () => {
     [styles.isHide]: !goToWithInputIsHide,
   });
 
-  const goToWithInputClassNames = classNames(styles.GoToWithArrows, {
+  const goToWithInputClassNames = classNames(styles.GoToWithInput, {
     [styles.isHide]: goToWithInputIsHide,
   });
 

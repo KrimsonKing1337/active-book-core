@@ -385,7 +385,7 @@ test('an aborted asynchronous activation cannot start playback after selection c
   await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
 });
 
-test('nested interactive content handles clicks without selecting its segment', () => {
+test('nested links, buttons and media handle clicks without selecting their segment', () => {
   const nested = jest.fn();
   const link = jest.fn();
 
@@ -394,10 +394,6 @@ test('nested interactive content handles clicks without selecting its segment', 
       <a href="#destination" onClick={link}>
         Link
       </a>
-
-      <InteractiveText onClick={nested}>
-        Trigger
-      </InteractiveText>
 
       <button type="button" onClick={nested}>
         Nested button
@@ -408,11 +404,34 @@ test('nested interactive content handles clicks without selecting its segment', 
   ));
 
   fireEvent.click(screen.getByRole('link', { name: 'Link' }));
-  select('Trigger');
   select('Nested button');
   fireEvent.click(screen.getByLabelText('Player'));
 
   expect(link).toHaveBeenCalledTimes(1);
-  expect(nested).toHaveBeenCalledTimes(2);
+  expect(nested).toHaveBeenCalledTimes(1);
   expect(button('A')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('the first click on an inactive text trigger selects only the segment', () => {
+  const nested = jest.fn();
+
+  render(view(
+    <Segment id="a" label="A">
+      <InteractiveText onClick={nested}>
+        <strong>
+          Trigger
+        </strong>
+      </InteractiveText>
+    </Segment>,
+  ));
+
+  const triggerText = screen.getByText('Trigger');
+
+  fireEvent.click(triggerText);
+  expect(button('A')).toHaveAttribute('aria-pressed', 'true');
+  expect(button('Trigger')).toHaveFocus();
+  expect(nested).not.toHaveBeenCalled();
+
+  fireEvent.click(triggerText);
+  expect(nested).toHaveBeenCalledTimes(1);
 });
