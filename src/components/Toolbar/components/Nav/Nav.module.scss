@@ -81,7 +81,7 @@
 .Button {
   padding-left: 13px;
 
-  color: #fff;
+  color: var(--on-main, #fff);
 
   background-color: inherit;
 

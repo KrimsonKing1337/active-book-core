@@ -1,13 +1,12 @@
 import type { ThemeOptions } from '@types';
 
+import { getThemeCssVariables } from './getThemeCssVariables';
 import { setCssVariable } from './setCssVariable';
 
 export const setThemeCss = (theme: string, themes: Record<string, ThemeOptions>) => {
-  const colors = themes[theme];
+  const variables = getThemeCssVariables(themes[theme]);
 
-  Object.keys(colors).forEach((keyCur) => {
-    const valueCur = colors[keyCur as keyof ThemeOptions];
-
-    setCssVariable(`--${keyCur}`, valueCur);
-  });
+  for (const [name, value] of Object.entries(variables)) {
+    setCssVariable(name, value);
+  }
 };

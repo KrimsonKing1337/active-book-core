@@ -42,6 +42,8 @@ export type ThemeOptions = {
   bg: string;
   'text-shadow-for-hover': string;
   overflow: string;
+  accent?: string;
+  'on-main'?: string;
 };
 
 export type Config = {

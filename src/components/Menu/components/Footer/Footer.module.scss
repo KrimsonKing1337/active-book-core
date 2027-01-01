@@ -31,6 +31,8 @@
 
   &.isTableOfContents,
   &.isAchievementsProgress {
+    color: var(--on-main, #fff);
+
     background: var(--main);
   }
 

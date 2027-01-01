@@ -19,6 +19,7 @@ const themeLabels: Record<string, string> = {
   darkBlue: 'Тёмно-синяя',
   light: 'Светлая',
   black: 'Чёрная',
+  book: 'Тема произведения',
 };
 
 export const Themes = () => {
