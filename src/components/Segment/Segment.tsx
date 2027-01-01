@@ -13,11 +13,12 @@ import type { SegmentCallbacks } from './selection';
 
 import * as styles from './Segment.module.scss';
 
-export type SegmentProps = PropsWithChildren & {
+export type SegmentProps = PropsWithChildren & SegmentCallbacks & {
   id: string;
-  /** Visible label and accessible name of the selection button. */
+  /** Accessible name of the selection button and its label when shown. */
   label: string;
-} & SegmentCallbacks;
+  hideLabel?: boolean;
+};
 
 const nestedControls = [
   'a[href]',
@@ -60,6 +61,7 @@ export const Segment = ({
   children,
   id,
   label,
+  hideLabel = false,
   onEnter,
   onExit,
 }: SegmentProps) => {
@@ -150,6 +152,12 @@ export const Segment = ({
     [styles.isActive]: isActive,
   });
 
+  const activationClassNames = classNames(styles.Activation, {
+    [styles.IconOnly]: hideLabel,
+  });
+
+  const buttonLabel = hideLabel ? null : label;
+
   return (
     <div
       className={segmentClassNames}
@@ -160,11 +168,12 @@ export const Segment = ({
       <button
         ref={buttonRef}
         type="button"
-        className={styles.Activation}
+        className={activationClassNames}
+        aria-label={label}
         aria-pressed={isActive}
         onClick={handleSelect}
       >
-        {label}
+        {buttonLabel}
       </button>
 
       {children}
