@@ -3,20 +3,26 @@
 .Button {
   padding: 9px;
 
-  color: #fff;
+  color: var(--on-main, #fff);
 
   background: var(--main);
   border-radius: 4px;
 
   &.secondary {
+    color: #fff;
+
     background-color: #9a9a9a;
   }
 
   &.success {
+    color: #fff;
+
     background-color: #28a745;
   }
 
   &.error {
+    color: #fff;
+
     background-color: #dc3545;
   }
 

@@ -7,7 +7,11 @@ import type {
   VisualEffectRegistration,
 } from '@active-book/types';
 
-import type { Config, TableOfContents } from '@types';
+import type {
+  Config,
+  TableOfContents,
+  ThemeOptions,
+} from '@types';
 
 import type { VisualEffects } from '@controllers/visualEffects';
 
@@ -25,6 +29,7 @@ export type AppWrapperProps = {
   initialPageId?: string | null;
   withoutToolbar?: boolean;
   config: Config;
+  previewTheme?: ThemeOptions;
   /** URL of the bundled Lottie player. Defaults to /vendors/dotlottie-player.wasm. */
   lottieWasmUrl?: string;
   bookKey?: string | number;

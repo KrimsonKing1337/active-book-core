@@ -31,6 +31,7 @@ import { removeCssHover } from '@utils/touch/removeCssHover';
 import { addKeyboardControl } from '@utils/control/keyboardControl';
 import { hideAddressBarInMobileDevices } from '@utils/mobile/hideAddressBarInMobileDevices';
 import { canUseVibration } from '@utils/effects/vibration';
+import { getThemeCssVariables } from '@utils/styles/getThemeCssVariables';
 
 import type { AppWrapperProps } from '../../@types';
 
@@ -53,6 +54,7 @@ export const AppContent = ({
   storyPages,
   withoutToolbar,
   config,
+  previewTheme,
   tableOfContents,
   editorTools,
   ref,
@@ -207,9 +209,16 @@ export const AppContent = ({
   const storyContentKey = pageId === null ? 'start' : `page:${pageId}`;
   const storyContentChildren = pageId === null ? children : selectedPage?.content;
 
+  let storyTheme;
+
+  if (appMode === 'editor' && previewTheme) {
+    storyTheme = getThemeCssVariables(previewTheme);
+  }
+
   const story = (
     <StoryRoot
       ref={ref}
+      style={storyTheme}
       surfaces={visualSurfaces}
       visualEffects={visualEffects}
       page={page}

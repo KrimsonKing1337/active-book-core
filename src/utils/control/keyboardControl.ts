@@ -23,33 +23,43 @@ export const addKeyboardControl = (goPrevPage: Fn, goNextPage: Fn) => {
       return;
     }
 
+    const { target } = e;
+    const eventPath = e.composedPath();
     // Native controls can retarget events from the browser's shadow tree to the video.
-    const isVideoControl = e.composedPath().some((nodeCur) => {
+    const isVideoControl = eventPath.some((nodeCur) => {
       return nodeCur instanceof HTMLVideoElement && nodeCur.controls;
     });
 
-    if (isVideoControl) {
+    const isTextInput = target instanceof HTMLElement
+      && (target.isContentEditable || target.matches('input, textarea, select'));
+
+    if (isVideoControl || isTextInput) {
       return;
     }
 
-    const { target } = e;
+    if (e.key === 'Escape') {
+      const focused = document.activeElement;
+      const isAudioControl = target instanceof HTMLAudioElement && target.controls;
+      const isExitingPresentation = document.fullscreenElement
+        || document.querySelector(':is(dialog:modal, [popover]:popover-open)');
 
-    let isTextInput = false;
-    let isInsideCarousel = false;
+      if (
+        !isExitingPresentation
+        && !isAudioControl
+        && !e.repeat
+        && narrativeElement instanceof HTMLElement
+        && focused !== narrativeElement
+        && focused
+        && eventPath.includes(focused)
+        && narrativeElement.contains(focused)
+      ) {
+        narrativeElement.focus({ preventScroll: true });
+      }
 
-    if (target instanceof HTMLElement) {
-      const isFormControl = target.matches('input, textarea, select');
-
-      isTextInput = target.isContentEditable || isFormControl;
+      return;
     }
 
-    if (target instanceof Element) {
-      const carousel = target.closest('[data-book-carousel]');
-
-      isInsideCarousel = carousel !== null;
-    }
-
-    if (isTextInput || isInsideCarousel) {
+    if (target instanceof Element && target.closest('[data-book-carousel]')) {
       return;
     }
 
@@ -99,9 +109,24 @@ export const addKeyboardControl = (goPrevPage: Fn, goNextPage: Fn) => {
     }
   };
 
-  document.addEventListener('keydown', listener);
+  const handlePageKeys = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') {
+      listener(e);
+    }
+  };
+
+  const handleEscape = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      listener(e);
+    }
+  };
+
+  document.addEventListener('keydown', handlePageKeys);
+  // Escape is a fallback after the focused component's own handling.
+  window.addEventListener('keydown', handleEscape);
 
   return () => {
-    document.removeEventListener('keydown', listener);
+    document.removeEventListener('keydown', handlePageKeys);
+    window.removeEventListener('keydown', handleEscape);
   };
 };

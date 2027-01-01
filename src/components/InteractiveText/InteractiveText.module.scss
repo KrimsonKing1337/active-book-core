@@ -1,7 +1,7 @@
 .InteractiveText {
   display: inline;
 
-  text-decoration: underline dotted;
+  text-decoration: underline dotted var(--accent, currentColor);
 
   overflow-wrap: anywhere;
 

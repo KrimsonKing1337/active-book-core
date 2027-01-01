@@ -40,7 +40,34 @@ test('a visit owns selection and preserves keyboard, touch and nested controls',
   await page.keyboard.press('Space');
   assert.equal(await page.getByTestId('phrase-clicks').textContent(), '1');
 
-  await narrative.focus();
+  await narrative.evaluate((element) => {
+    const popover = document.createElement('div');
+
+    popover.popover = 'auto';
+    popover.textContent = 'Открытый компонент';
+    element.append(popover);
+    popover.showPopover();
+  });
+  const popover = narrative.locator('[popover]');
+
+  await popover.waitFor();
+  await page.keyboard.press('Escape');
+  await popover.waitFor({ state: 'hidden' });
+  assert.equal(await phrase.evaluate((node) => node === document.activeElement), true);
+
+  await page.locator('#story-viewport').evaluate((node) => node.requestFullscreen());
+  await phrase.focus();
+  await phrase.evaluate((node) => node.dispatchEvent(new KeyboardEvent('keydown', {
+    key: 'Escape',
+    bubbles: true,
+    cancelable: true,
+  })));
+  assert.equal(await phrase.evaluate((node) => node === document.activeElement), true);
+  await page.evaluate(() => document.exitFullscreen());
+
+  await page.keyboard.press('Escape');
+  assert.equal(await narrative.evaluate((node) => node === document.activeElement), true);
+  assert.equal(await a.getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('ArrowRight');
   await page.getByTestId('second-page').waitFor();
   assert.equal(await page.getByRole('button', { name: 'Сегмент A' }).count(), 0);
