@@ -153,7 +153,7 @@ export const Segment = ({
   });
 
   const activationClassNames = classNames(styles.Activation, {
-    [styles.IconOnly]: hideLabel,
+    [styles.HiddenActivation]: hideLabel,
   });
 
   const buttonLabel = hideLabel ? null : label;

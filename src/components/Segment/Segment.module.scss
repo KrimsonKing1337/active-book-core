@@ -18,6 +18,11 @@
   &:first-child {
     margin-top: 0;
   }
+
+  &:has(> .HiddenActivation:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
 }
 
 .Activation {
@@ -38,20 +43,16 @@
   }
 }
 
-.IconOnly {
-  display: inline-grid;
-  place-items: center;
+.HiddenActivation {
+  position: absolute;
+  top: 0;
+  left: 0;
 
-  min-width: 24px;
-  min-height: 24px;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
 
-  &:before {
-    content: '';
-
-    width: 0.75em;
-    height: 0.75em;
-
-    border: 1px solid currentColor;
-    border-radius: 50%;
-  }
+  clip-path: inset(50%);
+  pointer-events: none;
 }
