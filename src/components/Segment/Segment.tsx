@@ -120,6 +120,7 @@ export const Segment = ({
 
     e.preventDefault();
     e.stopPropagation();
+
     trigger.focus({ preventScroll: true });
 
     handleSelect();

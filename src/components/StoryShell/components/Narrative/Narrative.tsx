@@ -1,6 +1,6 @@
-import type { PropsWithChildren, FocusEvent } from 'react';
-
 import {
+  type PropsWithChildren,
+  type FocusEvent,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -98,8 +98,8 @@ export const Narrative = ({ children }: PropsWithChildren) => {
 
     hammertime.on('hammer.input', ({ isFirst, srcEvent }) => {
       if (isFirst) {
-        startedInCarousel = srcEvent.composedPath().some((target) => {
-          return target instanceof Element && target.matches('[data-book-carousel]');
+        startedInCarousel = srcEvent.composedPath().some((targetCur) => {
+          return targetCur instanceof Element && targetCur.matches('[data-book-carousel]');
         });
       }
     });
